@@ -24,7 +24,7 @@ as something alive — and something worth showing to other knowledge workers to
 > in [docs/04 §4](docs/04-roadmap-and-process.md). The
 > origin brain dump lives in [issue #1](https://github.com/webmemo-code/ai-learning-tree/issues/1).
 
-[![The live tree — this image re-captures itself after every nightly harvest deploy](https://webmemo-code.github.io/ai-learning-tree/assets/tree-latest.png)](https://webmemo-code.github.io/ai-learning-tree/prototypes/acacia-sketch/)
+[![The live tree — this image re-captures itself after every nightly harvest deploy](https://webmemo-code.github.io/ai-learning-tree/assets/tree-latest.png)](https://webmemo-code.github.io/ai-learning-tree/prototypes/time-axis/)
 *The live tree, re-shot automatically on every deploy (nightly, after the
 harvest): blossoms mark evidenced level-ups, fireflies gather under pads worked
 in the last seven days, and the **contribution meadow** glows at the rim — one
@@ -32,7 +32,9 @@ luminous grass ring per week of the growth log, recent weeks outermost. Click
 the image to orbit the real thing. Dated milestone shots are kept in
 [docs/documentation/](docs/documentation/).*
 
-**🌳 [Open the interactive tree](https://webmemo-code.github.io/ai-learning-tree/prototypes/acacia-sketch/)** —
+**🕰️ [Open the time-axis view](https://webmemo-code.github.io/ai-learning-tree/prototypes/time-axis/)** — height is time, one band per month; bearing is the sector; private work counts as totals, never by repo name ([source](prototypes/time-axis/)).
+
+**🌳 [Open the classic acacia tree](https://webmemo-code.github.io/ai-learning-tree/prototypes/acacia-sketch/)** —
 orbit it, click leaves and blossoms for their commits and milestone evidence,
 hover the compass and strata, or hit *🎬 Replay journey* for the 30-second
 regrowth ([source](prototypes/acacia-sketch/)). The ground carries the

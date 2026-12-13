@@ -36,8 +36,9 @@ Then open <http://127.0.0.1:8123/> — the root page redirects to the acacia vie
 
 | URL (on :8123) | What it is |
 | --- | --- |
-| `/` | Redirects to the acacia viewer (same as the live site) |
-| `/prototypes/acacia-sketch/` | **The reference renderer** — savanna-night acacia, replay, timeline, filters, roots reveal, sound, clip recording |
+| `/` | Redirects to the time-axis viewer (same as the live site) |
+| `/prototypes/time-axis/` | **The live view** — monthly time axis, AC attribution + quarterly rollup, tuning knobs, private repos as totals (`?private=totals\|hidden`) |
+| `/prototypes/acacia-sketch/` | **The classic acacia** — savanna-night acacia, replay, timeline, filters, roots reveal, sound, clip recording |
 | `/prototypes/mood-sketch/` | Retired (#46) — redirects to the acacia viewer, params carried over |
 | `/prototypes/grove-sketch/` | Top-down 2D map of a mock grove |
 | `/prototypes/grove-walk/` | First-person walkable 3D grove (drag to look, WASD to walk) |

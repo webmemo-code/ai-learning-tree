@@ -7,9 +7,9 @@ name: Nightly growth harvest
 
 on:
   schedule:
-    # 03:17 UTC — off-peak, and deliberately not on a round number (avoids
-    # herding onto the same minute as everyone else's :00 cron jobs).
-    - cron: '17 3 * * *'
+    # Midnight Zurich: 23:00 UTC = 00:00 CET (winter) / 01:00 CEST (summer).
+    # GitHub cron is UTC-only; top-of-hour runs can start a few minutes late.
+    - cron: '0 23 * * *'
   workflow_dispatch: {}
 
 permissions:
