@@ -1,160 +1,174 @@
-# AI Learning Tree 🌳
+# AI Learning Tree
 
-**Your AI learning journey, drawn as a real tree that grows a little every time you learn something.**
+**My AI learning journey from September 2023 to today, drawn from the work I actually did.**
 
-You don't have to understand code to enjoy this page. Here's the whole idea in
-three sentences:
+[![The live view: this image re-captures itself after every nightly update](https://webmemo-code.github.io/ai-learning-tree/assets/tree-latest.png)](https://webmemo-code.github.io/ai-learning-tree/)
 
-1. While you learn to work with AI, you leave small traces behind — every step
-   of work you save to GitHub, every pull request, review and issue you take
-   part in there, and the notes you write in your notebook app.
-2. This project quietly collects those traces once a night and turns them into a
-   **3D tree** you can spin around in your browser.
-3. The more you practice, the taller and fuller the tree gets — so you can
-   *see* your progress instead of just hoping it's there.
+**[Open the live view](https://webmemo-code.github.io/ai-learning-tree/)**: it opens in any browser.
+Drag to orbit, scroll to zoom, hover a shape for its numbers.
 
-It's your journey, rendered as something alive — and something worth showing to
-other people who'd like to grow one too.
+Every night at midnight (Zurich time) the project collects what I did that day:
+commits, pull requests, code reviews and issues on GitHub. It then rebuilds the
+picture above. Nothing in it is typed in by hand or estimated from memory: if
+there is no trace of the work, it is not in the picture.
 
-## Have a look first — nothing to install
+The record so far: **5,209 events** across **40 GitHub projects**, starting with a
+single Jupyter notebook in September 2023.
 
-[![The live tree — this image re-captures itself after every nightly harvest deploy](https://webmemo-code.github.io/ai-learning-tree/assets/tree-latest.png)](https://webmemo-code.github.io/ai-learning-tree/prototypes/time-axis/)
+## How to read it
 
-**🕰️ [Open the time-axis view](https://webmemo-code.github.io/ai-learning-tree/prototypes/time-axis/)** — the main view. Height is time, one band per month, oldest at the bottom; each direction around the stem is one kind of work. Private work is counted, but only as totals, never by project name.
+![The whole view: two objects side by side, panels left and right](docs/documentation/time-axis/01-overview.png)
 
-**🌳 [Open the classic acacia tree](https://webmemo-code.github.io/ai-learning-tree/prototypes/acacia-sketch/)** —
-it opens like any normal web page. Drag with the mouse to walk around the tree,
-click a leaf or a blossom to see what piece of work it stands for, and press
-*🎬 Replay journey* to watch the whole tree grow again in 30 seconds.
+The view shows the same history twice, side by side:
 
-A few things you'll notice once you're in there:
+- **Left: nine kinds of work.** One glowing column, one month per band.
+- **Right: four areas.** The same work grouped coarser, one box per quarter.
 
-- **Blossoms** mark moments where a new level was reached.
-- **Fireflies** hover under the parts you've worked on in the last seven days.
-- **The glowing grass ring at the bottom** — we call it the *contribution
-  meadow* — is one ring per week of work: the taller the blades, the busier that
-  week was. Work done in private stays private; it only shows up as brightness,
-  never as details (the reasoning:
-  [ADR-0010](docs/decisions/0010-contribution-meadow-aggregates.md)).
+The panels on either side explain what each mark means and give the exact numbers.
 
-The picture above is not a hand-made screenshot: the site re-photographs itself
-every night after it collects new work, so what you see is always current.
-Older, dated snapshots are kept in [docs/documentation/](docs/documentation/).
+### Time runs upward
 
-## The idea in one picture
+The oldest work sits at the bottom, the newest at the top. Each band is one
+month. A month with no activity at all is drawn as a **dark red gap**, not
+smoothed over: the gaps are part of the story.
 
-```
-                          ✦ EMERGENT  · Expert ····································
-                        🌸    /
-                     .·´¯`·.🌸           the crown that rises above the forest
-                  ···🍃·canopy·🍃···· CANOPY · Practitioner ·······················
-               🍃´        |        `🍃
-                 \        |        /     repeatable workflows, embedded practice
-              ····🍃······|······🍃··· UNDERSTORY · Experimenter ··················
-                   `·.    |    .·´
-                      \   |   /          frequent one-off use, trying things
-              ~~~~~~~~~~\ | /~~~~~~~~~ FOREST FLOOR · Novice ······················
-                         \|/
-                    ══════╬══════        ground level: you, starting out
-                       .··|··.
-                      · roots ·          private knowledge (Obsidian), foundations
-                       `··:··´
-```
+### The direction says what kind of work
 
-Read the tree like this:
+![The ground ring: each direction around the stem is one kind of work](docs/documentation/time-axis/02-ground-compass.png)
 
-- **How high something sits = how far you've come.** A real forest has four
-  layers, from the shady floor up to the few tall trees poking out of the top.
-  Those four layers stand for the four skill levels described in
-  [Section's AI proficiency report](https://www.sectionai.com/ai/the-ai-proficiency-report):
-  Novice → Experimenter → Practitioner → Expert.
-- **Which direction a branch points = what kind of work it is.** The branches
-  fan out like a compass: writing and images, video, automating repetitive
-  tasks, SEO, building things with and without code.
-- **The roots = your private notes.** They're part of the foundation, but their
-  contents are never published.
-- **Nothing grows without evidence.** The tree only reacts to work that really
-  happened — your commits, pull requests, reviews and issues on GitHub, plus
-  your private notes. Same history in, same tree out — which is exactly why the
-  30-second replay is possible.
+The ring on the ground works like a compass. Each direction stands for one kind
+of work, and each kind has its own colour throughout the view:
 
-## Where the project stands today
-
-**Status: 🌲🌲 Forest phase (the last of six).** In plainer terms: the whole
-thing works end to end.
-
-- Every night, the project checks GitHub (and, optionally, your private notes)
-  for new work and writes it into a running list.
-- That list is turned into the tree you can open in the browser, including the
-  replay.
-- The **first shared forest is planted**: this repo's own tree stands in the
-  [my-ai-learning-journey grove](https://github.com/webmemo-code/my-ai-learning-journey),
-  and everyone who joins later follows the same short
-  [planting ceremony](grove/template/README.md).
-- **The tree is modelled on a savanna acacia** — the flat-topped kind you know
-  from wildlife documentaries. Each direction's leafy pad rises with the work
-  you put in: everyday work lifts it day by day, and reaching a new level opens
-  the next band above. See the [acacia sketch](prototypes/acacia-sketch/) and
-  the decision notes
-  [ADR-0008](docs/decisions/0008-acacia-silhouette.md) and
-  [ADR-0009](docs/decisions/0009-activity-fills-the-band.md).
-
-The very first, unfiltered brain dump that started all of this is
-[issue #1](https://github.com/webmemo-code/ai-learning-tree/issues/1). What's
-still to come is listed in [docs/04 §4](docs/04-roadmap-and-process.md).
-
-## Words you'll bump into
-
-New to GitHub? These are the only terms you really need:
-
-| Word | What it means here |
+| Area | Kinds of work |
 | --- | --- |
-| **Repository** (or *repo*) | A project folder that lives on GitHub. This page is the front door of one. |
-| **Commit** | One saved step of work, with a date and a short note. These are the bulk of what the tree counts. |
-| **Issue** / **Pull request** | GitHub's ways of saying "here's something to do" and "here's a change I'd like to make". Both count too, as does reviewing someone else's pull request. |
-| **Harvest** | Our nightly collection run: it looks for new commits, pull requests, reviews, issues and notes, and writes them down. |
-| **Growth log** | The running list of everything harvested, in the order it happened. Nothing is ever removed. |
-| **`tree.json`** | The finished description of your tree — the file the 3D viewer reads. |
-| **Obsidian** | A popular note-taking app. If you use it, your notes can feed the roots — privately. |
-| **Grove** | Several people's trees standing side by side, like a small forest. |
-| **ADR** | "Architecture Decision Record": a short note explaining why we chose something. |
+| **Create** | copy (writing) · images · video · 3d |
+| **Automate** | workflows · agents |
+| **Distribute** | seo · geo (optimising for AI search engines) |
+| **Build** | coding |
 
-## Want to try it yourself?
+When a month bulges toward "geo", most of that month's work went into geo.
 
-- **Just looking around?** The [live tree](https://webmemo-code.github.io/ai-learning-tree/prototypes/acacia-sketch/)
-  is all you need — no account, no installation.
-- **Curious how it runs on your own computer?**
-  [QUICKSTART.md](QUICKSTART.md) walks through it step by step. You'll need to
-  copy the project to your machine and start a small local web server; the
-  commands are written out to copy and paste.
-- **Want your own tree, or to join a grove?** Read
-  [docs/04-roadmap-and-process.md](docs/04-roadmap-and-process.md) for how
-  planting your own tree is meant to work, and
-  [grove/template/README.md](grove/template/README.md) for how joining a shared
-  forest works.
+### The early years: one thin stem
 
-## The longer documents
+![2023 and 2024: a thin stem with a few points of light](docs/documentation/time-axis/03-early-years.png)
 
-Only if you want the full story — they get more technical as you go down the list.
+My first experiments were notebooks in Google Colab and Jupyter, low-code work
+that left only a file date behind. In 2023 and 2024 the stem is thin and mostly
+green (workflows): a handful of scripts a year and long quiet stretches. The
+red-banded months are months with no trace at all.
 
-| Doc | What it holds |
+### The recent months: wide and many-coloured
+
+![2025 to 2026: the column widens and takes on many colours at once](docs/documentation/time-axis/04-recent-months.png)
+
+From 2025 the column widens and changes character. Early on, one kind of work
+filled each month. Now several run in parallel: a month in late 2026 carries
+geo, coding, copy and workflows at the same time. That shift, from one thing at
+a time to many at once, is the clearest sign of growth in the whole picture.
+
+### Solid shape and faint ghost
+
+Many projects are more than one kind of work. A photo-publishing tool is image
+work, but it is also automation, and it uses AI agents. Each commit is therefore
+split across the kinds of work its project touches:
+
+- The **solid shape** is the share of effort each kind gets. The total stays
+  honest: 3,718 commits are 3,718 commits, whatever the split.
+- The **faint ghost** around it shows a project's secondary topics, the
+  reach beyond its main share.
+
+## The quarterly view
+
+![Both objects; the right one stacks one box per quarter](docs/documentation/time-axis/05-sectors-and-quarters.png)
+
+The right-hand object answers a simpler question: *what did each quarter look
+like?* Each quarter is one box, split into wedges for the four areas:
+
+- **Box size** = how much work the quarter held
+- **Wedge angle** = how that work was split between the four areas
+- **Wedge height** = how many commits went into that area
+
+### Hover for the numbers
+
+![Hovering a wedge shows its commits, share and quarter total](docs/documentation/time-axis/06-hover-a-wedge.png)
+
+Hovering any wedge shows its exact figures. In the example above, Create took
+222 of the 478 commits in the second quarter of 2026: 46%.
+
+## The panels
+
+The view never asks you to guess. Everything the shapes show is also printed as
+a table.
+
+| | |
 | --- | --- |
-| [docs/00-vision.md](docs/00-vision.md) | Why this exists, who it's for, and what "finished" would feel like |
-| [docs/01-concept.md](docs/01-concept.md) | The tree comparison in detail: which part of a tree stands for what, and how growth works |
-| [docs/02-visual-language.md](docs/02-visual-language.md) | The look and feel — colors, light, motion, sound |
-| [docs/03-data-model.md](docs/03-data-model.md) | Where the data comes from, how it's sorted, and how privacy is handled |
-| [docs/04-roadmap-and-process.md](docs/04-roadmap-and-process.md) | What's built, what's next, and the path to letting anyone plant a tree |
-| [docs/05-grove.md](docs/05-grove.md) | The forest layer: how several people's trees are arranged without ever moving each other |
-| [docs/research/prior-art.md](docs/research/prior-art.md) | Related work that inspired this: data-art, procedural trees, commit visualizers, digital gardens |
-| [docs/research/no-code-low-code-taxonomy-analysis.md](docs/research/no-code-low-code-taxonomy-analysis.md) | Why the two always-empty BUILD sectors stay: older no-code and low-code work left different traces, so it needs different measuring tools |
-| [docs/decisions/](docs/decisions/) | The decision notes (ADRs) — where open questions were settled |
+| ![Legend](docs/documentation/time-axis/07-legend.png) | **The legend** names every colour and every mark: what the solid shape, the ghost, the box area and the wedges stand for. |
+| ![Totals per kind of work and per area](docs/documentation/time-axis/08-totals.png) | **The totals** per kind of work and per area. The small bar charts show how many kinds of work were active each month: the bars rise as the work spreads out. |
+| ![Quarterly table](docs/documentation/time-axis/09-quarterly-table.png) | **The quarterly table** is the right-hand object as numbers. The dominant area of each quarter is in bold. It reads as the journey in miniature: automation in 2024, geo early in 2025, workflows through 2025, then everything at once. |
 
-## Related project
+### Private work counts, but stays private
 
-[ai-periodic-cube](https://github.com/webmemo-code/ai-periodic-cube) — the
-Periodic Cube of AI, by the same author. This project borrows its visual style
-(glow, camera moves, sound) and gives it a botanical twist.
+![The project table: public projects by name, private ones as one total](docs/documentation/time-axis/10-repos.png)
+
+Most of my work happens in private projects: about four out of five events. It
+belongs in the picture, so it counts toward every shape and total. But a private
+project is **never shown by name**: the table lists public projects by name and
+folds all private ones into a single line. A switch in the left panel can hide
+that line too.
+
+This is enforced, not just promised. The page only reads pre-counted totals and
+never the raw record. Every deploy also runs a check that stops publication if a
+private project's name turns up anywhere on the site.
+
+### Tuning the view
+
+![Controls: models, body style, light and transparency sliders, privacy switch](docs/documentation/time-axis/11-controls.png)
+
+The buttons and sliders at the top left change how the view looks, not what it
+counts. They control transparency, glow and the ghost's weight, the shape of the
+quarterly body, and whether to show the alternative counting models (A, B, C)
+that were compared while designing the view. Every setting is kept in the page
+address, so **Link** copies a view exactly as you see it.
+
+## What the journey shows so far
+
+| Year | What happened |
+| --- | --- |
+| **2023** | First notebook experiments in Colab and Jupyter |
+| **2024** | A few scripts; still notebooks, plus the first commits on GitHub |
+| **2025** | 643 commits: automation workflows, geo tooling, the first real software projects |
+| **2026** | 3,047 commits, plus 550 pull requests and 612 code reviews. Reviewing my own work before it ships did not exist in my practice before 2026. |
+
+## Where the data comes from
+
+- **GitHub**: commits, pull requests, reviews and issues, collected nightly.
+  Only the date, the number of files changed, the language and the project's
+  category are kept. Code, commit messages and file contents are not.
+- **Notebooks**: a one-time import of my 2023–2025 Colab and Jupyter files,
+  dated by when they were saved.
+- **Milestones**: a handful of hand-written notes marking when a skill became
+  routine, each linked to the work that proves it.
+
+## Other views
+
+- **[The classic acacia tree](https://webmemo-code.github.io/ai-learning-tree/prototypes/acacia-sketch/)**:
+  the earlier rendering of the same history as a savanna acacia, with blossoms,
+  fireflies and a 30-second replay. It is still live and still updated nightly.
+- **[How the time axis was found](docs/documentation/discovery-session/)**:
+  the design session that led from the tree to this view, screenshot by
+  screenshot.
+
+## Project history
+
+This repository started in July 2026 as a kit for *anyone* to grow their own
+tree and plant it in a shared grove. It has since narrowed to one journey, mine.
+The original README, with the acacia, the grove and the planting instructions,
+is kept as [docs/history/README-acacia-era.md](docs/history/README-acacia-era.md).
+The design documents in [docs/](docs/) and the decision notes in
+[docs/decisions/](docs/decisions/) also date from that phase.
+
+To run the views on your own computer, see [QUICKSTART.md](QUICKSTART.md).
 
 ## License
 
-[MIT](LICENSE) © Walter Schärer — free to use, copy and adapt.
+[MIT](LICENSE) © Walter Schärer
