@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// build.mjs — node CLI: read the growth log + config, run grow(), write tree.json.
+// build.mjs — node CLI: read the growth log + config, run grow(), write tree.json,
+// then the time-axis aggregate (generator/time-axis.mjs) next to it.
 //
-//   node generator/build.mjs [--log <path>] [--config <path>] [--out <path>]
+//   node generator/build.mjs [--log <path>] [--config <path>] [--out <path>] [--time-axis-out <path>]
 //
 // Defaults resolve relative to the repo root (this file's ../). No npm
 // dependencies: JSONL is parsed line-by-line, YAML by a tiny hand-rolled parser
@@ -12,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { grow, ALGO_VERSION } from './grow.mjs';
 import { stableStringify, parseYaml } from './serialize.mjs';
+import { buildTimeAxis, serializeTimeAxis } from './time-axis.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '..');
@@ -24,6 +26,7 @@ function arg(flag, def) {
 const logPath = resolve(arg('--log', resolve(repoRoot, 'data/growth-log.jsonl')));
 const configPath = resolve(arg('--config', resolve(repoRoot, 'tree.config.yml')));
 const outPath = resolve(arg('--out', resolve(repoRoot, 'data/tree.json')));
+const timeAxisPath = resolve(arg('--time-axis-out', resolve(dirname(outPath), 'time-axis.json')));
 
 // ---- read the growth log (JSONL, one event per line) ----
 function readLog(path) {
@@ -53,6 +56,12 @@ function main() {
   console.log(`  events=${tree.generatedFrom.events} (unclassified=${tree.generatedFrom.unclassified}) now-anchor=${tree.generatedFrom.latestTs}`);
   console.log(`  segments=${tree.segments.length} leafClusters=${tree.leafClusters.length} leaves≈${tree.leafClusters.reduce((n, c) => n + c.count, 0)} blossoms=${tree.blossoms.length} fireflies=${tree.fireflies.length}`);
   console.log(`  ~instanced primitives (fps budget): ${fpsTotal}`);
+
+  // second output: the time-axis page's aggregate (ADR-0010 — no raw log on the site)
+  const timeAxis = buildTimeAxis(events);
+  writeFileSync(timeAxisPath, serializeTimeAxis(timeAxis));
+  console.log(`built ${timeAxisPath}`);
+  console.log(`  months=${timeAxis.months.length} commits=${timeAxis.totalCommits} public repos=${timeAxis.repos.length} private (aggregate)=${timeAxis.privateRepos.count}`);
 }
 
 main();

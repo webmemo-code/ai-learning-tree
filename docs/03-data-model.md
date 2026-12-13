@@ -171,6 +171,15 @@ stratum allows. Branches literally *colonize the space your work opened up*.
 - **Output:** `tree.json` — a pure geometry/metadata graph (nodes: segments, leaves,
   blossoms; each tagged with source event ids) consumed by the renderer. The
   renderer never touches raw sources; the generator never touches pixels. Clean seam.
+- **Second output: `data/time-axis.json`** — written by `generator/build.mjs` via
+  `generator/time-axis.mjs` (pure, deterministic) for the time-axis landing page. It
+  carries month buckets only: per-sector models A/B/C/Cs and quadrant rollups Q/Qs,
+  totals, Gini, the weight-ruleset badge rollup, public repos by name with their
+  weights, and private repos as one `{count, commits}` aggregate. No event ids, no
+  private names, nothing finer than a month; the repo-naming weight tables stay in
+  the generator. The Pages artifact is an allowlisted `_site/`
+  (`.github/scripts/stage-site.sh`) that excludes `data/growth-log.jsonl`,
+  `tree.config.yml` and `harvester/`; `check-site-privacy.mjs` fails the deploy on a leak.
 - **Contribution meadow:** `tree.json` also carries a `contribution` array — one
   entry per non-empty **absolute-UTC-week × sector** bucket (a GitHub-style density
   field unrolled onto the ground ring): `{ sector, weekTs (that week's UTC Monday,

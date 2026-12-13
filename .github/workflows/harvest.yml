@@ -91,7 +91,7 @@ jobs:
         if: steps.vault_check.outputs.run == 'true'
         run: node harvester/vault.mjs --vault vault
 
-      - name: Build tree.json (deterministic generator)
+      - name: Build tree.json + time-axis.json (deterministic generator)
         run: node generator/build.mjs
 
       - name: Determinism check (must never break, docs/04 §2)

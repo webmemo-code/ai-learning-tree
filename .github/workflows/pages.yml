@@ -5,8 +5,12 @@
 #   https://webmemo-code.github.io/ai-learning-tree/prototypes/acacia-sketch/  (classic)
 #
 # No build step — the sketches are plain HTML/JS and fetch ../../data/tree.json
-# relative to themselves, so serving the repo root verbatim is all that's
-# needed. The root index.html redirects to the time-axis viewer.
+# or ../../data/time-axis.json relative to themselves. The artifact is NOT the
+# repo root: stage-site.sh copies an allowlist into _site/ (pages, grove
+# modules, the two generator outputs) so the raw growth log, tree.config.yml
+# and harvester/ never ship (ADR-0010, docs/03 §6), and check-site-privacy.mjs
+# fails the deploy if _site/ holds either file or any private project name.
+# The root index.html redirects to the time-axis viewer.
 #
 # Triggers: on push AND chained behind the nightly harvest via workflow_run —
 # the harvest pushes with the default GITHUB_TOKEN, whose pushes deliberately
@@ -53,22 +57,26 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: Stage _site (allowlist — no raw log, no config)
+        run: sh .github/scripts/stage-site.sh _site
       # Hero screenshot: shoot the viewer against the tree.json being deployed, so the
       # README's embedded image (assets/tree-latest.png on the SITE, never committed)
       # refreshes with every deploy — nightly growth included. Non-fatal: the deploy
       # matters more than the picture, and the committed milestone shot is copied in
       # first as a fallback so the URL always resolves. Playwright installs OUTSIDE
-      # the workspace (npm --prefix /tmp/pw) so node_modules never enters the artifact.
+      # the workspace (npm --prefix /tmp/pw); the shot is served from _site/ itself.
       - name: Capture hero screenshot (non-fatal)
         continue-on-error: true
         run: |
-          mkdir -p assets
-          cp docs/documentation/ai-learning-tree_20260721-meadow.png assets/tree-latest.png
+          mkdir -p _site/assets
+          cp docs/documentation/ai-learning-tree_20260721-meadow.png _site/assets/tree-latest.png
           npm install --prefix /tmp/pw --no-audit --no-fund playwright
           /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
-          node .github/scripts/capture-hero.mjs assets/tree-latest.png
+          SITE_ROOT=_site node .github/scripts/capture-hero.mjs _site/assets/tree-latest.png
+      - name: Privacy gate (fails the deploy on any leak)
+        run: node .github/scripts/check-site-privacy.mjs _site data/growth-log.jsonl
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: .
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
