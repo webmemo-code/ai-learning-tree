@@ -763,6 +763,21 @@ for (const status of [500, 502, 503, 504]) {
 // file's wall-clock: 2 real backoffs would already cost 1.5s per retry test.
 ok(Date.now() - SUITE_STARTED_AT < 5000, 'retry: the whole suite still runs in well under 5s — no real backoff timers were used');
 
+// propagatePrivacy — an older public row of a now-private repo is re-flagged
+{
+  const { propagatePrivacy, parseLog } = await import('./harvest.mjs');
+  const rows = parseLog([
+    '{"id": "gh:o/r:aaaaaaa", "ts": "2025-01-01T00:00:00Z", "source": "github", "project": "r", "private": false}',
+    '{"id": "gh:o/r:bbbbbbb", "ts": "2026-01-01T00:00:00Z", "source": "github", "project": "r", "private": true}',
+    '{"id": "gh:o/p:ccccccc", "ts": "2025-01-01T00:00:00Z", "source": "github", "project": "p", "private": false}',
+    '{"id": "manual:m1", "ts": "2025-06-01T00:00:00Z", "source": "manual", "project": "r", "private": false}',
+  ].join('\n'));
+  const { rows: out, flagged } = propagatePrivacy(rows);
+  ok(flagged.length === 1 && flagged[0] === 'gh:o/r:aaaaaaa', 'propagatePrivacy: only the older public row of the private repo is flagged');
+  ok(JSON.parse(out[0].raw).private === true, 'propagatePrivacy: that row is now private');
+  ok(out[2].raw === rows[2].raw && out[3].raw === rows[3].raw, 'propagatePrivacy: other repos and milestones stay byte-identical');
+}
+
 // ----------------------------------------------------------------------------
 console.log(`\n${failed === 0 ? '✓ all green' : '✗ FAILURES'} — ${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

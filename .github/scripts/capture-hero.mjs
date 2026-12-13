@@ -13,6 +13,9 @@
 // so node_modules never leaks into the Pages artifact; PW_PREFIX points there.
 // SwiftShader flags give the runner a software-GL WebGL context.
 //
+// SITE_ROOT=<dir> serves that directory instead of the repo root (the deploy
+// workflow points it at _site/).
+//
 // Local testing: PW_PREFIX=<dir-with-node_modules> PW_EXECUTABLE=<chromium>
 // (and optionally PW_CDN_LOCAL=<dir with three.module.js + examples/jsm/> to
 // serve the CDN modules locally when outbound network is restricted).
@@ -28,13 +31,16 @@ const require = createRequire(PW_PREFIX.endsWith('/') ? PW_PREFIX : PW_PREFIX + 
 const { chromium } = require('playwright-core');
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+// serve the STAGED site (stage-site.sh) when SITE_ROOT is set, so the shot sees
+// exactly what deploys; falls back to the repo root for ad-hoc local runs
+const siteRoot = resolve(process.env.SITE_ROOT || repoRoot);
 const out = resolve(process.argv[2] || 'assets/tree-latest.png');
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css' };
 const srv = http.createServer((req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  const f = join(repoRoot, p === '/' ? 'index.html' : p);
-  if (!f.startsWith(repoRoot) || !existsSync(f)) { res.writeHead(404); return res.end(); }
+  const f = join(siteRoot, p === '/' ? 'index.html' : p);
+  if (!f.startsWith(siteRoot) || !existsSync(f)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'content-type': MIME[extname(f)] || 'application/octet-stream' });
   res.end(readFileSync(f));
 });
@@ -63,7 +69,7 @@ if (process.env.PW_CDN_LOCAL) {
 let errors = 0;
 page.on('pageerror', (e) => { errors++; console.error('pageerror:', String(e).slice(0, 300)); });
 await page.goto('http://127.0.0.1:8123/prototypes/time-axis/index.html', { waitUntil: 'networkidle' });
-await page.waitForTimeout(15000); // tree.json fetch + shader warmup + intro easing fully settled
+await page.waitForTimeout(15000); // time-axis.json fetch + shader warmup + intro easing fully settled
 if (errors) { console.error(`capture aborted: ${errors} page error(s)`); process.exit(1); }
 await page.screenshot({ path: out });
 await browser.close();

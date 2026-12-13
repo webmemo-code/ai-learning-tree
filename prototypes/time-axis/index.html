@@ -20,9 +20,9 @@ WHY IT EXISTS — the classification error that forced the question
   The radial-envelope prototype exposed a real defect, not a rendering nit. 394
   commits of image work are ALL filed under automate.workflows:
 
-    flickr-to-instagram-automation   208
-    lightroom-metadata-translator    188
-    flickr-lightroom-publisher         6
+    image repo 1 (topics)            208
+    image repo 2 (no topics)         188
+    image repo 3                       6
 
   so create.images sits at ONE commit for the whole 19-month history and the
   images flank is permanently flat. Walter's diagnosis: "Probably we rated them
@@ -200,7 +200,7 @@ THE RULESET — Walter's actual question, answered from evidence
 
     weight(sector) = share of that repo's topics that map to that sector
 
-  Worked example, flickr-to-instagram-automation, 16 topics:
+  Worked example, image repo 1 above (private, so unnamed here), 16 topics:
     flickr-photos, gpt-4-vision, vision-api                 -> create.images      3/16
     workflow-automation, scheduler, content-automation,
       github-actions, devops, flickr-api, flickr-integration,
@@ -209,11 +209,11 @@ THE RULESET — Walter's actual question, answered from evidence
 
   That is systematic, auditable, and it EXTENDS the topic-map mechanism already
   in tree.config.yml rather than inventing a parallel one. Every topic->sector
-  line in the TOPIC_MAP below is a candidate line for that config file.
+  line in TOPIC_MAP (generator/time-axis.mjs) is a candidate line for that config file.
 
   THE GAP, STATED HONESTLY AND MEASURED. Of Walter's 34 committed repos, only
   SIX carry any topics at all. Everything else is bare — including
-  lightroom-metadata-translator, which is 188 of the 394 mis-filed image
+  image repo 2 above, which is 188 of the 394 mis-filed image
   commits and therefore the single repo the ruleset most needed to reach.
   Topic-derived weights simply cannot work there, so there is a documented
   three-step fallback chain and the page LABELS which step each repo used:
@@ -230,7 +230,7 @@ THE RULESET — Walter's actual question, answered from evidence
   code, it is ADDING TOPICS TO THE REPOS ON GITHUB.
 
   TOPIC DATA CAPTURED 2026-08-01 via `gh api repos/webmemo-code/<name> --jq .topics`
-  and BAKED IN below. The page never calls the API at runtime.
+  and BAKED IN to generator/time-axis.mjs. Nothing calls the API at runtime.
 
 THE NEW `agents` SECTOR
   automate.agents, under AUTOMATE alongside workflows — Walter's call, because
@@ -369,7 +369,7 @@ HONEST WEAKNESSES
     months.
 
 USAGE
-  Must be SERVED (it fetches ../../data/growth-log.jsonl):
+  Must be SERVED (it fetches ../../data/time-axis.json, built by generator/time-axis.mjs):
     python -m http.server 8123      (from the repo root)
   then open /prototypes/time-axis-board/multi-axis.html
   Params: ?model=AC|A|B|C|Q  highlight one model (dims the others). AC is the
@@ -957,7 +957,7 @@ const PAL = { sky: 0x05070d, dead: 0x5c6672, star: 0xe8ecff };
    distinct skill tier that does not exist here.
 
    THE RENAME IS PRESENTATION ONLY. The id stays `build.pro-code` because it is
-   the join key into growth-log.jsonl (every commit carries sector:
+   the join key into the growth log (every commit carries sector:
    "build.pro-code"), into tree.config.yml, and into taxonomy.mjs — which is
    append-only and whose array index IS the renderer's aSector. Changing the id
    would be a data migration; changing the label is a word on a screen. Every
@@ -978,124 +978,15 @@ const SECTORS = [
 const SI = new Map(SECTORS.map((s, i) => [s.id, i]));
 
 /* ==========================================================================
-   0b · THE WEIGHT TABLE — the answer to "what ruleset could be applied?"
+   0b · THE WEIGHT TABLE — moved to generator/time-axis.mjs
    ==========================================================================
-   Three data structures and one function. The function is the whole ruleset.
-
-   TOPICS — captured 2026-08-01 with
-     gh api repos/webmemo-code/<name> --jq '.topics|join(",")'
-   for all 34 repos that appear in the growth log. BAKED IN deliberately: a page
-   that phones GitHub at load time is a page that renders differently tomorrow
-   and cannot be screenshotted as evidence. Only these six came back non-empty.
-   The other 28 returned an EMPTY LIST — that is a measured fact about the repos,
-   not a failed request, and it is the reason the fallback chain exists.
+   The ruleset (topic shares -> hand-authored weights -> today's single sector,
+   first match wins) and its lookup tables run in the GENERATOR, not here. The
+   page receives only the aggregate it produces, data/time-axis.json: monthly
+   per-sector buckets for every model, totals, Gini, the badge rollup, public
+   repos by name and private repos as one unnamed total (ADR-0010; docs/03 §6).
+   The served site therefore never carries the raw log or the tables.
    ========================================================================== */
-const TOPIC_CAPTURED = '2026-08-01';
-const TOPICS = {
-  'entity-map': ['json-ld', 'ontology', 'schema', 'taxonomy'],
-  'flickr-to-instagram-automation': [
-    'content-automation', 'devops', 'flickr-api', 'flickr-integration', 'flickr-photos',
-    'generative-ai', 'github-actions', 'gpt-4-api', 'gpt-4-vision', 'gpt-4o-mini',
-    'instagram-api', 'instagram-automation', 'openai-api', 'scheduler', 'vision-api',
-    'workflow-automation'],
-  'wp-rm-tm-translation': ['deepl', 'translation', 'wordpress', 'wordpress-api'],
-  'ai-periodic-cube': ['3d', '3d-visualization', 'ai', 'ai-assessment', 'ai-visualization',
-    'ai-visualizer', 'self-assessment'],
-  'obsidian-ai': ['obsidian', 'pkm'],
-  'google-knowledge-graph-retriever': ['firestore', 'google-cloud', 'google-knowledge-graph',
-    'python3', 'terraform'],
-};
-
-/* TOPIC_MAP — topic -> sector. Every line here is a candidate line for the
-   `topic-map:` block in tree.config.yml, which today holds only five entries
-   (seo, geo, comfyui, wordpress, 3d). That is the point: this is not a new
-   mechanism, it is the existing one filled in.
-
-   NOTE the duplication problem this exposes, which is a genuine weakness of the
-   ruleset and not a bug in the table: flickr-api, flickr-integration,
-   instagram-api and instagram-automation are four topics for one idea ("move
-   photos between two services"), so they contribute four workflow votes where a
-   tidier vocabulary would contribute one. Topic SHARE therefore over-weights
-   whatever the author was verbose about. Stated, not hidden. */
-const TOPIC_MAP = {
-  'flickr-photos': 'create.images', 'gpt-4-vision': 'create.images', 'vision-api': 'create.images',
-  'workflow-automation': 'automate.workflows', 'scheduler': 'automate.workflows',
-  'content-automation': 'automate.workflows', 'github-actions': 'automate.workflows',
-  'devops': 'automate.workflows', 'flickr-api': 'automate.workflows',
-  'flickr-integration': 'automate.workflows', 'instagram-api': 'automate.workflows',
-  'instagram-automation': 'automate.workflows', 'terraform': 'automate.workflows',
-  'obsidian': 'automate.workflows', 'pkm': 'automate.workflows',
-  'gpt-4-api': 'automate.agents', 'openai-api': 'automate.agents',
-  'gpt-4o-mini': 'automate.agents', 'generative-ai': 'automate.agents', 'ai': 'automate.agents',
-  'json-ld': 'distribute.geo', 'ontology': 'distribute.geo', 'schema': 'distribute.geo',
-  'taxonomy': 'distribute.geo',
-  'google-knowledge-graph': 'distribute.seo',
-  'deepl': 'create.copy', 'translation': 'create.copy', 'wordpress': 'create.copy',
-  'wordpress-api': 'create.copy',
-  '3d': 'create.3d', '3d-visualization': 'create.3d', 'ai-visualization': 'create.3d',
-  'ai-visualizer': 'create.3d',
-  'ai-assessment': 'build.pro-code', 'self-assessment': 'build.pro-code',
-  'firestore': 'build.pro-code', 'google-cloud': 'build.pro-code', 'python3': 'build.pro-code',
-};
-
-/* AUTHORED — step 2 of the chain. Hand-written multi-weights for repos with no
-   topics. THESE ARE ASSERTIONS, and the page badges them amber so Walter can
-   argue with them individually. They are still an improvement on today's model,
-   which asserts a SINGLE sector with the same confidence and no way to disagree
-   in degrees — but they are not evidence and must not be presented as such.
-
-   The most consequential row by far is lightroom-metadata-translator: 188
-   commits, no topics, and the second half of the 394-commit image problem. If
-   one row on this page is wrong, it is most likely that one. */
-const AUTHORED = {
-  'lightroom-metadata-translator':             { 'create.images': 0.5, 'automate.agents': 0.3, 'automate.workflows': 0.2 },
-  'flickr-lightroom-publisher':                { 'create.images': 0.4, 'automate.workflows': 0.6 },
-  'ai-learning-tree':                          { 'build.pro-code': 0.5, 'create.3d': 0.3, 'automate.agents': 0.2 },
-  'ai-knowledge-base-visualizer':              { 'build.pro-code': 0.4, 'create.3d': 0.4, 'distribute.geo': 0.2 },
-  'ai-skills-assessment-wordpress':            { 'build.pro-code': 0.6, 'create.copy': 0.4 },
-  'claude-memory-template':                    { 'build.pro-code': 0.5, 'automate.agents': 0.5 },
-  'claude-code-global-config':                 { 'automate.agents': 0.6, 'build.pro-code': 0.4 },
-  'claude-flow':                               { 'automate.agents': 0.7, 'build.pro-code': 0.3 },
-  'cryptoprice360':                            { 'create.3d': 0.7, 'build.pro-code': 0.3 },
-  'texture-generator':                         { 'create.images': 0.8, 'build.pro-code': 0.2 },
-  'programmatic-video':                        { 'create.video': 0.7, 'automate.workflows': 0.3 },
-  'markdown-wp-rm-post-publisher':             { 'create.copy': 0.6, 'automate.workflows': 0.4 },
-  'markdown-wp-wm-linkedin-article-publisher': { 'create.copy': 0.6, 'automate.workflows': 0.4 },
-  'android-app-seerenbachfaelle':              { 'build.pro-code': 0.6, 'automate.workflows': 0.4 },
-  'batch-rename-files-powershell-script':      { 'automate.workflows': 1.0 },
-  'my-ai-learning-journey':                    { 'automate.workflows': 0.5, 'create.copy': 0.5 },
-  'vrml-converter-viewer':                     { 'create.3d': 0.8, 'build.pro-code': 0.2 },
-  'github-intro-skill':                        { 'build.pro-code': 0.7, 'create.copy': 0.3 },
-  'copywriting-style-guide':                   { 'create.copy': 1.0 },
-};
-
-/* THE RULESET ITSELF — three steps, first match wins, exactly parallel in shape
-   to the classification priority chain already documented in tree.config.yml.
-   Returns { w: {sector: weight}, badge: 'topics'|'authored'|'single' }.
-   The badge is not decoration: it is how much of the picture is derived vs
-   asserted, and it is surfaced per repo in the side panel. */
-function deriveWeights(project, singleSector) {
-  // 1 · topic shares, where topics exist
-  const tp = TOPICS[project];
-  if (tp && tp.length) {
-    const hits = new Map();
-    for (const t of tp) {
-      const s = TOPIC_MAP[t];
-      if (s) hits.set(s, (hits.get(s) || 0) + 1);
-    }
-    if (hits.size) {
-      let tot = 0; for (const v of hits.values()) tot += v;
-      const w = {};
-      for (const [k, v] of hits) w[k] = v / tot;
-      return { w, badge: 'topics', evidence: tp.length + ' topics' };
-    }
-  }
-  // 2 · explicit hand-authored multi-weights
-  if (AUTHORED[project]) return { w: { ...AUTHORED[project] }, badge: 'authored', evidence: 'hand-written' };
-  // 3 · today's behaviour — 100% to the single sector. Always safe, never wrong
-  //     in the sense that it is exactly what the tree already believes.
-  return { w: { [singleSector]: 1 }, badge: 'single', evidence: 'current sector' };
-}
 
 const RING_N = 96, SUB_V = 8, CORE_R = 0.30, MAX_R = 4.2, BAND_H = 1.05;
 const deg = (d) => d * Math.PI / 180;
@@ -1116,33 +1007,19 @@ const fatal = (msg) => {
 /* ==========================================================================
    1 · data — the real log, monthly buckets, nothing invented
    ========================================================================== */
-const LOG_PATH = '../../data/growth-log.jsonl';
-let RAW = [];
+const DATA_PATH = '../../data/time-axis.json';
+let DATA;
 try {
-  const res = await fetch(LOG_PATH, { cache: 'no-cache' });
-  if (!res.ok) throw new Error('HTTP ' + res.status + ' fetching ' + LOG_PATH);
-  const text = await res.text();
-  RAW = text.split(/\r?\n/).filter(Boolean).map((l, i) => {
-    try { return JSON.parse(l); }
-    catch { throw new Error('malformed JSON on line ' + (i + 1) + ' of growth-log.jsonl'); }
-  });
-  if (!RAW.length) throw new Error('growth-log.jsonl is empty');
+  const res = await fetch(DATA_PATH, { cache: 'no-cache' });
+  if (!res.ok) throw new Error('HTTP ' + res.status + ' fetching ' + DATA_PATH);
+  DATA = await res.json();
+  // the generator's sector/quadrant order IS this page's array index; refuse to
+  // draw if the two ever drift (az order here, fixed list in time-axis.mjs)
+  if (DATA.sectors.join() !== SECTORS.map((s) => s.id).join()) throw new Error('time-axis.json sectors do not match this page');
+  if (!DATA.months.length) throw new Error('time-axis.json has no months');
 } catch (e) { fatal(e.message || String(e)); throw e; }
 
-function monthKey(ts) { return ts.slice(0, 7); }
-function addMonth(key) {
-  let [y, m] = key.split('-').map(Number);
-  m += 1; if (m > 12) { m = 1; y += 1; }
-  return y + '-' + String(m).padStart(2, '0');
-}
-const seenMonths = new Set(RAW.map((e) => monthKey(e.ts)));
-const sortedSeen = [...seenMonths].sort();
-const MONTHS = [];
-for (let k = sortedSeen[0]; ; k = addMonth(k)) {
-  MONTHS.push(k);
-  if (k === sortedSeen[sortedSeen.length - 1]) break;
-}
-const MI = new Map(MONTHS.map((k, i) => [k, i]));
+const MONTHS = DATA.months.map((r) => r.key);
 
 /* --------------------------------------------------------------------------
    THE THREE MODELS, built in ONE pass over the commits.
@@ -1335,84 +1212,20 @@ const QARC_TILES = Math.abs(QARC_SUM - 360) < 1e-9;
    see §QMIRROR. window.__align() is the probe that reads the drawn result. */
 const QARC_OFF = QUAD_ARC.map((r, i) => signedDelta(r.centre, QUADS[i].az));
 
-const blankRow = (key, present) => ({
-  key, present,
-  A: new Array(SECTORS.length).fill(0),
-  B: new Array(SECTORS.length).fill(0),
-  C: new Array(SECTORS.length).fill(0),
-  Cs: new Array(SECTORS.length).fill(0),   // C's secondaries, drawn as ghosts
-  // AC — the merged model. Solid IS A (same array, aliased after the pass, so
-  // there is exactly one source of truth for the solid); ghost IS Cs. Kept as
-  // named fields so the renderer never has to know which model it is drawing.
-  Q:  new Array(QUADS.length).fill(0),     // quadrant rollup of A
-  Qs: new Array(QUADS.length).fill(0),     // quadrant rollup of the ghost track
-  totals: { A: 0, B: 0, C: 0, Q: 0 },
-  commits: 0,
-});
-const rows = MONTHS.map((key) => blankRow(key, seenMonths.has(key)));
-
-const repoInfo = new Map();     // project -> { w, badge, evidence, commits }
-const weightCache = new Map();
-let TOTAL_COMMITS = 0;
-
-for (const e of RAW) {
-  if (e.kind !== 'commit') continue;                 // size is COMMITS ONLY (see radial-envelope)
-  const r = rows[MI.get(monthKey(e.ts))];
-  if (!r) continue;
-  const project = e.project || '(unknown)';
-  let d = weightCache.get(project);
-  if (!d) {
-    d = deriveWeights(project, e.sector);
-    weightCache.set(project, d);
-    repoInfo.set(project, { ...d, commits: 0, single: e.sector });
-  }
-  repoInfo.get(project).commits++;
-  // ADR-0010: a project is private if ANY of its events is private. Names of
-  // private projects never reach the visible UI; only their aggregates do.
-  if (e.private) repoInfo.get(project).private = true;
-  TOTAL_COMMITS++;
-  r.commits++;
-
-  let primary = null, pw = -1;
-  for (const [sid, w] of Object.entries(d.w)) {
-    const si = SI.get(sid);
-    if (si === undefined) continue;                  // sector not drawn here (no-code etc.)
-    r.A[si] += w;  r.totals.A += w;
-    r.B[si] += 1;  r.totals.B += 1;
-    // the rollup: same weight, added to the parent limb. Sectors sum into
-    // quadrants exactly, so Q's grand total is A's grand total (1749).
-    r.Q[SEC2QUAD[si]] += w; r.totals.Q += w;
-    if (w > pw) { pw = w; primary = si; }
-  }
-  if (primary !== null) {
-    r.C[primary] += 1; r.totals.C += 1;
-    for (const [sid, w] of Object.entries(d.w)) {
-      const si = SI.get(sid);
-      if (si === undefined || si === primary || w <= 0) continue;
-      r.Cs[si] += 1;
-      r.Qs[SEC2QUAD[si]] += 1;
-    }
-  }
+/* Built by generator/time-axis.mjs in ONE pass over the commits (see above).
+   Each row: { key, present, commits, A, B, C, Cs (C's secondaries, drawn as
+   ghosts), Q (quadrant rollup of A), Qs (rollup of the ghost track), totals }.
+   AC's solid IS A and its ghost IS Cs — named fields, so the renderer never
+   has to know which model it is drawing. */
+if (DATA.quadrants.join() !== QUADS.map((q) => q.id).join()) {
+  const msg = 'time-axis.json quadrants do not match this page'; fatal(msg); throw new Error(msg);
 }
-
+const rows = DATA.months;
+const TOTAL_COMMITS = DATA.totalCommits;
 // Today's single-sector baseline, for the "what changes" column.
-const BASE = new Array(SECTORS.length).fill(0);
-for (const e of RAW) {
-  if (e.kind !== 'commit') continue;
-  const si = SI.get(e.sector);
-  if (si !== undefined) BASE[si]++;
-}
-
+const BASE = DATA.base;
 // Grand totals per model + the ghost track.
-const TOT = { A: new Array(SECTORS.length).fill(0), B: new Array(SECTORS.length).fill(0),
-              C: new Array(SECTORS.length).fill(0), Cs: new Array(SECTORS.length).fill(0),
-              Q: new Array(QUADS.length).fill(0),   Qs: new Array(QUADS.length).fill(0) };
-for (const r of rows) {
-  SECTORS.forEach((_, i) => {
-    TOT.A[i] += r.A[i]; TOT.B[i] += r.B[i]; TOT.C[i] += r.C[i]; TOT.Cs[i] += r.Cs[i];
-  });
-  QUADS.forEach((_, i) => { TOT.Q[i] += r.Q[i]; TOT.Qs[i] += r.Qs[i]; });
-}
+const TOT = DATA.totals;
 
 /* ==========================================================================
    1b · §QBOX — QUARTERLY BUCKETS, for the boxes rendering of the quadrant view
@@ -1499,16 +1312,7 @@ const QPARTIAL_KEYS = new Set(QPARTIAL.map((p) => p.quarter));
    sector owns everything. This is the QUANTITATIVE companion to the visual
    judgement — a rounder envelope should show a lower number, and if it does not,
    the shape is lying to you. */
-function gini(vals) {
-  const v = [...vals].sort((a, b) => a - b);
-  const n = v.length, s = v.reduce((a, b) => a + b, 0);
-  if (s <= 0) return 0;
-  let cum = 0;
-  for (let i = 0; i < n; i++) cum += (i + 1) * v[i];
-  return (2 * cum) / (n * s) - (n + 1) / n;
-}
-const GINI = { base: gini(BASE), A: gini(TOT.A), B: gini(TOT.B), C: gini(TOT.C),
-               AC: gini(TOT.A), Q: gini(TOT.Q) };
+const GINI = DATA.gini;   // generator/time-axis.mjs gini()
 
 /* --------------------------------------------------------------------------
    THE COST OF ROLLING UP, measured rather than asserted.
@@ -1544,9 +1348,8 @@ const ASYM = {
 };
 
 // badge rollup — how much of the picture is derived vs asserted
-const BADGE = { topics: 0, authored: 0, single: 0 };
-const BADGE_REPOS = { topics: 0, authored: 0, single: 0 };
-for (const info of repoInfo.values()) { BADGE[info.badge] += info.commits; BADGE_REPOS[info.badge]++; }
+const BADGE = DATA.badges.commits;
+const BADGE_REPOS = DATA.badges.repos;
 
 /* Per-model max cell, used for the radius scale. Each model is normalised by its
    OWN maximum on purpose: the question is "what SHAPE does this model give",
@@ -4236,11 +4039,9 @@ if (QSTYLE !== 'boxes') {
 function renderRepoTable() {
   const t = document.getElementById('repTbl');
   const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const pub = [...repoInfo.entries()].filter(([, info]) => !info.private);
-  const priv = [...repoInfo.values()].filter((info) => info.private);
-  const rows = pub.map(([p, info]) => ({ name: p, info }));
-  if (PRIVATE_MODE === 'totals' && priv.length) {
-    rows.push({ name: null, n: priv.length, commits: priv.reduce((a, i) => a + i.commits, 0) });
+  const rows = DATA.repos.map((r) => ({ name: r.name, info: { w: r.weights, badge: r.badge, commits: r.commits } }));
+  if (PRIVATE_MODE === 'totals' && DATA.privateRepos.count) {
+    rows.push({ name: null, n: DATA.privateRepos.count, commits: DATA.privateRepos.commits });
   }
   const commitsOf = (r) => (r.info ? r.info.commits : r.commits);
   const list = rows.sort((a, b) => commitsOf(b) - commitsOf(a)).slice(0, 20);
@@ -4838,13 +4639,12 @@ window.__probe = () => ({
   },
   guides: GUIDES,
   evidence: EVIDENCE, ghost: GHOSTU.value,
-  badges: BADGE, badgeRepos: BADGE_REPOS, topicCaptured: TOPIC_CAPTURED,
+  badges: BADGE, badgeRepos: BADGE_REPOS, topicCaptured: DATA.topicCaptured,
   // ADR-0010: private repos appear in the probe only as an aggregate
-  privateRepos: { count: [...repoInfo.values()].filter((i) => i.private).length,
-    commits: [...repoInfo.values()].filter((i) => i.private).reduce((a, i) => a + i.commits, 0) },
-  repos: [...repoInfo.entries()].filter(([, i]) => !i.private).map(([p, i]) => ({
-    project: p, commits: i.commits, badge: i.badge,
-    w: Object.fromEntries(Object.entries(i.w).map(([k, v]) => [k, +v.toFixed(3)])),
+  privateRepos: { count: DATA.privateRepos.count, commits: DATA.privateRepos.commits },
+  repos: DATA.repos.map((r) => ({
+    project: r.name, commits: r.commits, badge: r.badge,
+    w: Object.fromEntries(Object.entries(r.weights).map(([k, v]) => [k, +v.toFixed(3)])),
   })).sort((a, b) => b.commits - a.commits),
   shown, solo: SOLO, focus: FOCUS,
   look: { opacity: skinAlpha.value, bloom: bloomPass.strength, thresh: bloomPass.threshold,

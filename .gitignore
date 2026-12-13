@@ -1,3 +1,6 @@
 # generated at deploy time by .github/scripts/capture-hero.mjs — lives on the
 # Pages site only, never in git history (nightly binary churn stays out)
 assets/
+
+# Pages artifact staged by .github/scripts/stage-site.sh (deploy-time only)
+_site/
