@@ -11,6 +11,7 @@ Add a one-line entry per memory file, grouped under a section that fits the topi
 ## Feedback
 
 <!-- e.g. - [Always branch + PR](feedback-pr-workflow.md) — never push to main directly; user works across machines -->
+- [Write for laypeople](feedback-write-for-laypeople.md) — README, view labels and legends use plain words; detail goes to docs/
 
 ## Project
 
