@@ -7,13 +7,17 @@
 **[Open the live view](https://webmemo-code.github.io/ai-learning-tree/)**: it opens in any browser.
 Drag to orbit, scroll to zoom, hover a shape for its numbers.
 
-Every night at midnight (Zurich time) the project collects what I did that day:
-commits, pull requests, code reviews and issues on GitHub. It then rebuilds the
-picture above. Nothing in it is typed in by hand or estimated from memory: if
-there is no trace of the work, it is not in the picture.
+Every night at 23:00 UTC (midnight in Zurich in winter, 01:00 in summer) the
+project collects my latest work: commits, pull requests, code reviews and issues
+on GitHub. It then rebuilds the picture above. Every shape comes from a recorded
+trace of work. Only two things are written by hand: which kinds of work a project
+counts toward, and a handful of milestones.
 
-The record so far: **5,209 events** across **40 GitHub projects**, starting with a
-single Jupyter notebook in September 2023.
+As of 13 December 2026 (the date of the screenshots below), the record held
+**5,209 events** across **40 GitHub projects**, starting with a single Jupyter
+notebook in September 2023. The shapes are drawn from the **3,718 commits** among
+them (25 of them notebook files); pull requests, reviews and issues are counted in
+the record and the year summary, not in the shapes.
 
 ## How to read it
 
@@ -84,8 +88,10 @@ split across the kinds of work its project touches:
 The right-hand object answers a simpler question: *what did each quarter look
 like?* Each quarter is one box, split into wedges for the four areas:
 
-- **Box size** = how much work the quarter held
-- **Wedge angle** = how that work was split between the four areas
+- **Box size** = how many commits the quarter held
+- **Wedge area** = each area's share of the quarter. The angles are fixed (Create
+  has four kinds of work, so it always spans 160°; Build has one, so 40°); a
+  wedge reaches further out when its share is larger.
 - **Wedge height** = how many commits went into that area
 
 ### Hover for the numbers
@@ -93,7 +99,9 @@ like?* Each quarter is one box, split into wedges for the four areas:
 ![Hovering a wedge shows its commits, share and quarter total](docs/documentation/time-axis/06-hover-a-wedge.png)
 
 Hovering any wedge shows its exact figures. In the example above, Create took
-222 of the 478 commits in the second quarter of 2026: 46%.
+about 222 of the 478 commits in the second quarter of 2026 (46.4%). The counts
+can be fractional because a commit is split across the kinds of work its
+project touches.
 
 ## The panels
 
@@ -111,14 +119,20 @@ a table.
 ![The project table: public projects by name, private ones as one total](docs/documentation/time-axis/10-repos.png)
 
 Most of my work happens in private projects: about four out of five events. It
-belongs in the picture, so it counts toward every shape and total. But a private
-project is **never shown by name**: the table lists public projects by name and
-folds all private ones into a single line. A switch in the left panel can hide
-that line too.
+belongs in the picture, so it counts toward every shape and total. But the
+time-axis view **never shows a private project by name**: the table lists public
+projects by name and folds all private ones into a single line. The *hidden*
+switch in the left panel removes that line; the private work still counts in
+the shapes.
 
-This is enforced, not just promised. The page only reads pre-counted totals and
-never the raw record. Every deploy also runs a check that stops publication if a
-private project's name turns up anywhere on the site.
+How this is enforced, and where it stops:
+
+- The view reads only pre-counted monthly totals, never the raw record.
+- Every deploy scans the site's text files and stops if a private project's
+  name appears. The one deliberate exception: two private projects are named in
+  milestone notes I wrote myself.
+- The raw record itself is part of this public repository, so the project names
+  in it remain readable on GitHub.
 
 ### Tuning the view
 
@@ -127,17 +141,20 @@ private project's name turns up anywhere on the site.
 The buttons and sliders at the top left change how the view looks, not what it
 counts. They control transparency, glow and the ghost's weight, the shape of the
 quarterly body, and whether to show the alternative counting models (A, B, C)
-that were compared while designing the view. Every setting is kept in the page
-address, so **Link** copies a view exactly as you see it.
+that were compared while designing the view. Every display setting is kept in
+the page address, so **Link** shares those settings; the camera angle after
+you orbit or zoom is not included.
 
 ## What the journey shows so far
 
 | Year | What happened |
 | --- | --- |
-| **2023** | First notebook experiments in Colab and Jupyter |
-| **2024** | A few scripts; still notebooks, plus the first commits on GitHub |
-| **2025** | 643 commits: automation workflows, geo tooling, the first real software projects |
-| **2026** | 3,047 commits, plus 550 pull requests and 612 code reviews. Reviewing my own work before it ships did not exist in my practice before 2026. |
+| **2023** | 1 notebook: first experiments in Colab and Jupyter |
+| **2024** | 19 notebooks and 3 GitHub commits |
+| **2025** | 643 GitHub commits and 5 notebooks: automation workflows, geo tooling, the first real software projects |
+| **2026** | 3,047 GitHub commits, plus 550 pull requests and 612 code reviews. Reviewing my own work before it ships did not exist in my practice before 2026. |
+
+Figures as of 13 December 2026.
 
 ## Where the data comes from
 
