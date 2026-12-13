@@ -1,188 +1,168 @@
 # AI Learning Tree
 
-**My AI learning journey from September 2023 to today, drawn from the work I actually did.**
+**How I learned to work with AI, from my first experiment in 2023 to today, drawn from the work I actually did.**
 
-[![The live view: this image re-captures itself after every nightly update](https://webmemo-code.github.io/ai-learning-tree/assets/tree-latest.png)](https://webmemo-code.github.io/ai-learning-tree/)
+[![The live view: this picture updates itself every night](https://webmemo-code.github.io/ai-learning-tree/assets/tree-latest.png)](https://webmemo-code.github.io/ai-learning-tree/)
 
-**[Open the live view](https://webmemo-code.github.io/ai-learning-tree/)**: it opens in any browser.
-Drag to orbit, scroll to zoom, hover a shape for its numbers.
+**[Open the live view](https://webmemo-code.github.io/ai-learning-tree/)**: it works in any browser,
+with nothing to install. Drag to turn it, scroll to zoom, and point at a shape to see its numbers.
 
-Every night at 23:00 UTC (midnight in Zurich in winter, 01:00 in summer) the
-project collects my latest work: commits, pull requests, code reviews and issues
-on GitHub. It then rebuilds the picture above. Every shape comes from a recorded
-trace of work. Only two things are written by hand: which kinds of work a project
-counts toward, and a handful of milestones.
+Most of my AI work happens on GitHub, a website where people store and develop
+software projects. Each time I save a step of work there, GitHub records it
+with a date. These saved steps are called **commits**. Every night, this project
+collects my latest commits and redraws the picture.
 
-As of 13 December 2026 (the date of the screenshots below), the record held
-**5,209 events** across **40 GitHub projects**, starting with a single Jupyter
-notebook in September 2023. The shapes are drawn from the **3,718 commits** among
-them (25 of them notebook files); pull requests, reviews and issues are counted in
-the record and the year summary, not in the shapes.
+Everything in the picture comes from real, dated work, not from memory. By
+December 2026 that came to more than 5,000 recorded pieces of work across
+40 projects.
 
 ## How to read it
 
-![The whole view: two objects side by side, panels left and right](docs/documentation/time-axis/01-overview.png)
+![The whole view: two shapes side by side, with panels left and right](docs/documentation/time-axis/01-overview.png)
 
-The view shows the same history twice, side by side:
+The picture shows the same story twice:
 
-- **Left: nine kinds of work.** One glowing column, one month per band.
-- **Right: four areas.** The same work grouped coarser, one box per quarter.
+- **Left:** a glowing column showing nine kinds of work, month by month.
+- **Right:** a stack of boxes showing the same work in four broader areas,
+  quarter by quarter.
 
-The panels on either side explain what each mark means and give the exact numbers.
+The panels on both sides explain the colours and give the exact numbers.
 
-### Time runs upward
+### Time goes up
 
-The oldest work sits at the bottom, the newest at the top. Each band is one
-month. A month with no activity at all is drawn as a **dark red gap**, not
-smoothed over: the gaps are part of the story.
+The oldest work is at the bottom, the newest at the top. Each slice of the
+column is one month. A month with no work at all shows up as a **dark red gap**.
+I leave the gaps in on purpose, because they are part of the story.
 
-### The direction says what kind of work
+### Direction and colour show the kind of work
 
-![The ground ring: each direction around the stem is one kind of work](docs/documentation/time-axis/02-ground-compass.png)
+![The ring on the ground: each direction is one kind of work](docs/documentation/time-axis/02-ground-compass.png)
 
-The ring on the ground works like a compass. Each direction stands for one kind
-of work, and each kind has its own colour throughout the view:
+The ring on the ground works like a compass. Each direction, and each colour,
+stands for one kind of work:
 
 | Area | Kinds of work |
 | --- | --- |
-| **Create** | copy (writing) · images · video · 3d |
-| **Automate** | workflows · agents |
-| **Distribute** | seo · geo (optimising for AI search engines) |
+| **Create** | writing · images · video · 3D |
+| **Automate** | workflows (tasks that run by themselves) · AI agents |
+| **Distribute** | SEO (being found on Google) · GEO (being found by AI search tools) |
 | **Build** | coding |
 
-When a month bulges toward "geo", most of that month's work went into geo.
+When a month bulges in one direction, most of that month's work went into
+that kind of work.
 
-### The early years: one thin stem
+### The early years: a thin stem
 
 ![2023 and 2024: a thin stem with a few points of light](docs/documentation/time-axis/03-early-years.png)
 
-My first experiments were notebooks in Google Colab and Jupyter, low-code work
-that left only a file date behind. In 2023 and 2024 the stem is thin and mostly
-green (workflows): a handful of scripts a year and long quiet stretches. The
-red-banded months are months with no trace at all.
+I started in 2023 with small experiments in online notebooks. Through 2023 and
+2024 the stem stays thin: a few small projects a year, with long quiet stretches
+in between.
 
-### The recent months: wide and many-coloured
+### The recent months: wide and colourful
 
-![2025 to 2026: the column widens and takes on many colours at once](docs/documentation/time-axis/04-recent-months.png)
+![2025 to 2026: the column grows wide and many-coloured](docs/documentation/time-axis/04-recent-months.png)
 
-From 2025 the column widens and changes character. Early on, one kind of work
-filled each month. Now several run in parallel: a month in late 2026 carries
-geo, coding, copy and workflows at the same time. That shift, from one thing at
-a time to many at once, is the clearest sign of growth in the whole picture.
+From 2025 the column grows wider and takes on more colours. At first I worked
+on one kind of thing at a time. Now several run side by side in the same month:
+AI search, coding, writing and automation together. That change, from one thing
+at a time to many at once, is the clearest sign of growth in the whole picture.
 
-### Solid shape and faint ghost
+### Solid shape and faint shadow
 
-Many projects are more than one kind of work. A photo-publishing tool is image
-work, but it is also automation, and it uses AI agents. Each commit is therefore
-split across the kinds of work its project touches:
+Many projects mix several kinds of work. A photo-publishing tool, for example,
+is image work, but it is also automation. So each project's work is shared out
+among the kinds of work it involves:
 
-- The **solid shape** is the share of effort each kind gets. The total stays
-  honest: 3,718 commits are 3,718 commits, whatever the split.
-- The **faint ghost** around it shows a project's secondary topics, the
-  reach beyond its main share.
+- The **solid shape** shows how much work each kind received.
+- The **faint shadow** around it shows what else those projects touched along
+  the way.
 
-## The quarterly view
+## The quarterly boxes
 
-![Both objects; the right one stacks one box per quarter](docs/documentation/time-axis/05-sectors-and-quarters.png)
+![Both shapes; the right one stacks one box per quarter](docs/documentation/time-axis/05-sectors-and-quarters.png)
 
-The right-hand object answers a simpler question: *what did each quarter look
-like?* Each quarter is one box, split into wedges for the four areas:
+The stack on the right answers a simpler question: *what did each quarter of a
+year look like?* Each quarter is one box, cut into four slices, one per area:
 
-- **Box size** = how many commits the quarter held
-- **Wedge area** = each area's share of the quarter. The angles are fixed (Create
-  has four kinds of work, so it always spans 160°; Build has one, so 40°); a
-  wedge reaches further out when its share is larger.
-- **Wedge height** = how many commits went into that area
+- **A bigger box** means more work that quarter.
+- **A bigger slice** means a bigger share of that quarter's work.
+- **A taller slice** means more work in that area.
 
-### Hover for the numbers
+### Point at a slice for its numbers
 
-![Hovering a wedge shows its commits, share and quarter total](docs/documentation/time-axis/06-hover-a-wedge.png)
+![Pointing at a slice shows its numbers](docs/documentation/time-axis/06-hover-a-wedge.png)
 
-Hovering any wedge shows its exact figures. In the example above, Create took
-about 222 of the 478 commits in the second quarter of 2026 (46.4%). The counts
-can be fractional because a commit is split across the kinds of work its
-project touches.
+In the example above, Create (writing, images, video, 3D) made up about
+46% of the work in spring 2026.
 
 ## The panels
 
-The view never asks you to guess. Everything the shapes show is also printed as
-a table.
+Everything the shapes show is also written out as numbers.
 
 | | |
 | --- | --- |
-| ![Legend](docs/documentation/time-axis/07-legend.png) | **The legend** names every colour and every mark: what the solid shape, the ghost, the box area and the wedges stand for. |
-| ![Totals per kind of work and per area](docs/documentation/time-axis/08-totals.png) | **The totals** per kind of work and per area. The small bar charts show how many kinds of work were active each month: the bars rise as the work spreads out. |
-| ![Quarterly table](docs/documentation/time-axis/09-quarterly-table.png) | **The quarterly table** is the right-hand object as numbers. The dominant area of each quarter is in bold. It reads as the journey in miniature: automation in 2024, geo early in 2025, workflows through 2025, then everything at once. |
+| ![Legend](docs/documentation/time-axis/07-legend.png) | **The legend** explains every colour and every shape. |
+| ![Totals per kind of work and per area](docs/documentation/time-axis/08-totals.png) | **The totals** for each kind of work and each area. The small bar charts show how many kinds of work were active each month: the bars grow as my work spreads out. |
+| ![Quarterly table](docs/documentation/time-axis/09-quarterly-table.png) | **The quarterly table** is the box stack as numbers, with each quarter's biggest area in bold. It reads like the journey in short: automation in 2024, AI search in early 2025, automation through 2025, then everything at once. |
 
-### Private work counts, but stays private
+### Private work counts but stays private
 
 ![The project table: public projects by name, private ones as one total](docs/documentation/time-axis/10-repos.png)
 
-Most of my work happens in private projects: about four out of five events. It
-belongs in the picture, so it counts toward every shape and total. But the
-time-axis view **never shows a private project by name**: the table lists public
-projects by name and folds all private ones into a single line. The *hidden*
-switch in the left panel removes that line; the private work still counts in
-the shapes.
+About four out of five pieces of my work happen in private projects. They count
+fully in every shape and total. But the view never shows a private project's
+name: the table lists my public projects by name and adds up all private ones
+in a single line. A switch in the left panel can hide that line as well.
 
-How this is enforced, and where it stops:
+The last column, **sorted**, says how each project's work was shared out:
 
-- The view reads only pre-counted monthly totals, never the raw record.
-- Every deploy scans the site's text files and stops if a private project's
-  name appears. The one deliberate exception: two private projects are named in
-  milestone notes I wrote myself.
-- The raw record itself is part of this public repository, so the project names
-  in it remain readable on GitHub.
+- **one kind:** all of it counts as one kind of work.
+- **set by hand:** I decided how to split it across several kinds.
+- **from tags:** the split follows the labels the project carries on GitHub.
 
-### Tuning the view
+### Adjusting the view
 
-![Controls: models, body style, light and transparency sliders, privacy switch](docs/documentation/time-axis/11-controls.png)
+![Buttons and sliders that change the look of the view](docs/documentation/time-axis/11-controls.png)
 
-The buttons and sliders at the top left change how the view looks, not what it
-counts. They control transparency, glow and the ghost's weight, the shape of the
-quarterly body, and whether to show the alternative counting models (A, B, C)
-that were compared while designing the view. Every display setting is kept in
-the page address, so **Link** shares those settings; the camera angle after
-you orbit or zoom is not included.
+The buttons and sliders at the top left change how the view *looks*, not what
+it counts: transparency, glow, the strength of the shadows, and the style of
+the boxes. **Link** copies a web address that keeps your settings (but not the
+camera angle), so you can share them.
 
-## What the journey shows so far
+## The journey so far
 
 | Year | What happened |
 | --- | --- |
-| **2023** | 1 notebook: first experiments in Colab and Jupyter |
-| **2024** | 19 notebooks and 3 GitHub commits |
-| **2025** | 643 GitHub commits and 5 notebooks: automation workflows, geo tooling, the first real software projects |
-| **2026** | 3,047 GitHub commits, plus 550 pull requests and 612 code reviews. Reviewing my own work before it ships did not exist in my practice before 2026. |
+| **2023** | First small experiments with AI in online notebooks |
+| **2024** | More notebooks and my first projects on GitHub |
+| **2025** | Over 600 commits: automating everyday tasks, tools for AI search, my first real software projects |
+| **2026** | Over 3,000 commits. I also began having my changes reviewed before they go live, a habit I didn't have before. |
 
-Figures as of 13 December 2026.
+*Numbers as of December 2026.*
 
 ## Where the data comes from
 
-- **GitHub**: commits, pull requests, reviews and issues, collected nightly.
-  Only the date, the number of files changed, the language and the project's
-  category are kept. Code, commit messages and file contents are not.
-- **Notebooks**: a one-time import of my 2023–2025 Colab and Jupyter files,
-  dated by when they were saved.
-- **Milestones**: a handful of hand-written notes marking when a skill became
-  routine, each linked to the work that proves it.
+- **GitHub:** my saved work, plus my change requests, reviews and to-do items,
+  collected every night. Only dates, sizes and the project's kind of work are
+  kept, never the code or the text.
+- **Notebooks:** a one-time import of my early experiments from 2023 to 2025.
+- **Milestones:** a few notes I wrote myself to mark when a skill became routine.
 
 ## Other views
 
-- **[The classic acacia tree](https://webmemo-code.github.io/ai-learning-tree/prototypes/acacia-sketch/)**:
-  the earlier rendering of the same history as a savanna acacia, with blossoms,
-  fireflies and a 30-second replay. It is still live and still updated nightly.
-- **[How the time axis was found](docs/documentation/discovery-session/)**:
-  the design session that led from the tree to this view, screenshot by
-  screenshot.
+- **[The classic tree](https://webmemo-code.github.io/ai-learning-tree/prototypes/acacia-sketch/)**:
+  the same story drawn as a glowing acacia tree, with a 30-second replay of its
+  growth. It is still updated every night.
+- **[How this view came about](docs/documentation/discovery-session/)**: the
+  design session that led from the tree to this view, picture by picture.
 
-## Project history
+## History of this project
 
-This repository started in July 2026 as a kit for *anyone* to grow their own
-tree and plant it in a shared grove. It has since narrowed to one journey, mine.
-The original README, with the acacia, the grove and the planting instructions,
-is kept as [docs/history/README-acacia-era.md](docs/history/README-acacia-era.md).
-The design documents in [docs/](docs/) and the decision notes in
-[docs/decisions/](docs/decisions/) also date from that phase.
+This project began in July 2026 as a kit for *anyone* to grow their own tree.
+It has since become the story of one journey: mine. The original description,
+with the tree, the shared forest and the setup instructions, is kept in
+[docs/history/README-acacia-era.md](docs/history/README-acacia-era.md).
 
 To run the views on your own computer, see [QUICKSTART.md](QUICKSTART.md).
 

@@ -779,12 +779,12 @@ USAGE
     </div>
   </div>
   <div id="rules">
-    <b class="hd">Where the weights come from</b>
+    <b class="hd">How each project's work is sorted</b>
     <table id="chainTbl"></table>
     <p style="margin-top:7px">
-      <span class="badge topics">topics</span> repo's GitHub topics &middot;
-      <span class="badge authored">authored</span> hand-assigned mix &middot;
-      <span class="badge single">single</span> one sector
+      <span class="badge single">one kind</span> all its work counts as one kind &middot;
+      <span class="badge authored">set by hand</span> I split it across several kinds &middot;
+      <span class="badge topics">from tags</span> split by the project's GitHub tags
     </p>
   </div>
 </div>
@@ -818,7 +818,7 @@ USAGE
   </div>
 
   <div class="rep">
-    <b class="hd">Repos (top 20 by commits)</b>
+    <b class="hd">Projects (top 20 by commits)</b>
     <table id="repTbl"></table>
   </div>
   <div class="foot">
@@ -3948,11 +3948,11 @@ document.getElementById('spQuadAvg').innerHTML =
   const t = document.getElementById('chainTbl');
   const pct = (n) => (n / TOTAL_COMMITS * 100).toFixed(0) + '%';
   t.innerHTML =
-    `<tr><td class="l"><span class="badge topics">topics</span></td>` +
+    `<tr><td class="l"><span class="badge topics">from tags</span></td>` +
       `<td class="n">${BADGE_REPOS.topics} repos</td><td class="n">${BADGE.topics}</td><td class="n">${pct(BADGE.topics)}</td></tr>` +
-    `<tr><td class="l"><span class="badge authored">authored</span></td>` +
+    `<tr><td class="l"><span class="badge authored">set by hand</span></td>` +
       `<td class="n">${BADGE_REPOS.authored} repos</td><td class="n">${BADGE.authored}</td><td class="n">${pct(BADGE.authored)}</td></tr>` +
-    `<tr><td class="l"><span class="badge single">single</span></td>` +
+    `<tr><td class="l"><span class="badge single">one kind</span></td>` +
       `<td class="n">${BADGE_REPOS.single} repos</td><td class="n">${BADGE.single}</td><td class="n">${pct(BADGE.single)}</td></tr>`;
 }
 
@@ -4038,6 +4038,7 @@ if (QSTYLE !== 'boxes') {
 // unnamed row with no derivation detail; 'hidden' omits that row.
 function renderRepoTable() {
   const t = document.getElementById('repTbl');
+  const BADGE_LABEL = { single: 'one kind', authored: 'set by hand', topics: 'from tags' };
   const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const rows = DATA.repos.map((r) => ({ name: r.name, info: { w: r.weights, badge: r.badge, commits: r.commits } }));
   if (PRIVATE_MODE === 'totals' && DATA.privateRepos.count) {
@@ -4045,12 +4046,12 @@ function renderRepoTable() {
   }
   const commitsOf = (r) => (r.info ? r.info.commits : r.commits);
   const list = rows.sort((a, b) => commitsOf(b) - commitsOf(a)).slice(0, 20);
-  t.innerHTML = '<tr><th class="l">repo</th><th>commits</th><th class="l" style="padding-left:6px">derived from</th></tr>' +
+  t.innerHTML = '<tr><th class="l">project</th><th>commits</th><th class="l" style="padding-left:6px">sorted</th></tr>' +
     list.map((r) => r.info
       ? `<tr><td class="l" title="${esc(r.name)} — ${Object.entries(r.info.w).map(([k, v]) => k + ' ' + v.toFixed(2)).join(', ')}">${esc(r.name)}</td>` +
         `<td>${r.info.commits}</td>` +
-        `<td class="l" style="padding-left:6px"><span class="badge ${r.info.badge}">${r.info.badge}</span></td></tr>`
-      : `<tr><td class="l" style="color:#8fa3ba">private repos (${r.n})</td>` +
+        `<td class="l" style="padding-left:6px"><span class="badge ${r.info.badge}">${BADGE_LABEL[r.info.badge] || r.info.badge}</span></td></tr>`
+      : `<tr><td class="l" style="color:#8fa3ba">private projects (${r.n})</td>` +
         `<td>${r.commits}</td><td class="l" style="padding-left:6px;color:#5f7085">—</td></tr>`
     ).join('');
 }
