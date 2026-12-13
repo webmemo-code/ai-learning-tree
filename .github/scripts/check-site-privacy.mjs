@@ -26,11 +26,24 @@ for (const line of readFileSync(logPath, 'utf8').split('\n')) {
 }
 
 // Private repos the owner deliberately names on the site: hand-written milestone
-// evidence in data/milestones.yml (one evidence URL, one note). An owner decision
-// (2026-12-13), the only exception to ADR-0010's never-by-name rule; add a name
-// here only by the same explicit call.
+// evidence in data/milestones.yml. An owner decision (2026-12-13), the only
+// exception to ADR-0010's never-by-name rule, and it is FIELD-scoped: the name
+// is allowed only inside a blossom's `evidence` / `note` in a tree.json. The
+// same name anywhere else (eventMeta, ids, other files) still fails the gate.
+// Add a name here only by the same explicit call.
 const ALLOW = new Set(['flickr-to-instagram-automation', 'entity-map']);
-for (const n of ALLOW) priv.delete(n);
+const ALLOW_FIELDS = ['evidence', 'note'];
+
+// blank the approved milestone fields before scanning, so nothing else is exempt
+export function scrubAllowed(text) {
+  let j;
+  try { j = JSON.parse(text); } catch { return text; }
+  if (!j || !Array.isArray(j.blossoms)) return text;
+  for (const b of j.blossoms) for (const f of ALLOW_FIELDS) {
+    if (typeof b[f] === 'string') for (const n of ALLOW) b[f] = b[f].split(n).join('');
+  }
+  return JSON.stringify(j);
+}
 
 const FORBIDDEN_FILES = new Set(['growth-log.jsonl', 'tree.config.yml']);
 const BINARY = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.pdf', '.webm', '.mp4', '.woff', '.woff2']);
@@ -48,7 +61,7 @@ function walk(dir) {
     }
     if (FORBIDDEN_FILES.has(name)) problems.push(`forbidden file: ${rel}`);
     if (BINARY.has(extname(name).toLowerCase())) continue;
-    const text = readFileSync(p, 'utf8');
+    const text = extname(name) === '.json' ? scrubAllowed(readFileSync(p, 'utf8')) : readFileSync(p, 'utf8');
     scanned++;
     for (const n of priv) if (text.includes(n)) problems.push(`private project name in ${rel}`);
   }

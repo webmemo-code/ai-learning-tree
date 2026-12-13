@@ -302,6 +302,26 @@ export function pruneExcluded(rows, excluded, owner) {
   return { rows: kept, pruned };
 }
 
+// privacy is a property of the REPO, not of one event: a repo made private after
+// some of its commits were harvested leaves those older rows flagged public, and
+// the classic tree.json would keep naming it with event ids (PR #64 review). If any
+// github row of a project is private, flag all its github rows private. Same
+// sanctioned rewrite of existing rows as pruneExcluded; the rest stay byte-identical.
+// The reverse (private -> public) is deliberately not propagated: going public
+// never needs a rewrite to stay safe.
+export function propagatePrivacy(rows) {
+  const parsed = rows.map((r) => JSON.parse(r.raw));
+  const priv = new Set(parsed.filter((e) => e.source === 'github' && e.private && e.project).map((e) => e.project));
+  const flagged = [];
+  const out = rows.map((r, i) => {
+    const e = parsed[i];
+    if (e.source !== 'github' || e.private || !priv.has(e.project)) return r;
+    flagged.push(r.id);
+    return { ...r, raw: jline({ ...e, private: true }) };
+  });
+  return { rows: out, flagged };
+}
+
 // merge new events into existing rows, dedupe by id, sort ascending by
 // (ts, id). Returns { text, appended } — text is the full file, appended is the
 // events actually added.
@@ -704,7 +724,9 @@ async function main() {
       .split(',').map((s) => s.trim()).filter(Boolean),
   );
   const allRows = existsSync(logPath) ? parseLog(readFileSync(logPath, 'utf8')) : [];
-  const { rows: existingRows, pruned } = pruneExcluded(allRows, excludedRepos, owner);
+  const { rows: keptRows, pruned } = pruneExcluded(allRows, excludedRepos, owner);
+  const { rows: existingRows, flagged } = propagatePrivacy(keptRows);
+  if (flagged.length) console.error(`harvest: re-flagging ${flagged.length} older event(s) private (their repo is private now)`);
   if (pruned.length) {
     const byRepo = {};
     for (const r of pruned) { const n = /^gh:[^/]+\/([^:]+):/.exec(r.id)[1]; byRepo[n] = (byRepo[n] || 0) + 1; }
@@ -740,7 +762,7 @@ async function main() {
 
   // a prune is a write even when nothing new arrived — checking `appended` alone would
   // leave excluded events sitting in the log until the next repo happened to commit.
-  if (appended.length === 0 && pruned.length === 0) {
+  if (appended.length === 0 && pruned.length === 0 && flagged.length === 0) {
     console.error('harvest: no new growth — log already up to date.');
     process.exit(0);
   }
