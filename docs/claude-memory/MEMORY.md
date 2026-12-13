@@ -15,7 +15,7 @@ Add a one-line entry per memory file, grouped under a section that fits the topi
 
 ## Project
 
-- [AI Learning Tree](project-ai-learning-tree.md) — pipeline built & running; 10-sector taxonomy live (create.3d added 2026-07-15)
+- [AI Learning Tree](project-ai-learning-tree.md) — time-axis view live as landing (2026-12-13); acacia = classic; aggregate-only site + privacy gate
 - [ai-periodic-cube liftable modules](https://github.com/webmemo-code/ai-periodic-cube/blob/main/docs/claude-memory/project-liftable-modules.md) — sibling repo's memory: which of its three.js modules (bloom, LOD, tube edges, sprites, audio) are liftable into this tree
 
 ## Reference
