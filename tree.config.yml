@@ -37,6 +37,9 @@ repos:
   claude-code-global-config:           build.pro-code
   ai-skills-assessment-wordpress:      build.pro-code
   claude-flow:                         build.pro-code
+  eval-dev-toolkit-deployer:           build.pro-code     # renamed from dev-toolkit-deployer
+  dev-toolkit-deployer:                build.pro-code     # old name; its logged rows keep it
+  obsidian-knowledge-base-visualizer:  build.pro-code
 
   # DISTRIBUTE / seo — search + knowledge-graph tooling
   google-knowledge-graph-retriever:    distribute.seo
@@ -44,6 +47,9 @@ repos:
 
   # DISTRIBUTE / geo — generative-engine optimization: entity & ontology tooling
   entity-map:                          distribute.geo
+  travel-graph-explorer:               distribute.geo     # Travelmemo/Reisememo ontology globe
+  ontology-globe:                      distribute.geo     # old name of travel-graph-explorer
+  travel-ontology-visualization:       distribute.geo     # old name of travel-graph-explorer
 
   # CREATE / copy — writing + publishing pipelines
   copywriting-style-guide:             create.copy
@@ -79,6 +85,7 @@ repos:
   obsidian-ai:                         automate.workflows
   my-ai-learning-journey:              automate.workflows
   android-app-seerenbachfaelle:        automate.workflows
+  claude-inbox:                        automate.workflows
 
   # BUILD / no-code
   lovable:                             build.no-code
@@ -102,7 +109,7 @@ topic-map:
 # 3. harvest scope — what the nightly harvester is allowed to pull (docs/03 §6 privacy)
 # ----------------------------------------------------------------------------------------
 harvest:
-  exclude: imre, cosine     # never harvest these repos, and drop any of their events already
+  exclude: imre, cosine, pensionierung # never harvest these repos, and drop any of their events already
                             # in the log. For work that must not appear in the tree AT ALL —
                             # stronger than `private: true`, which still contributes aggregate
                             # geometry. Use it when the repo NAME itself is the disclosure
