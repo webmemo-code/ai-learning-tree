@@ -94,12 +94,14 @@ Once the server is running, these addresses work too:
 
 | Address (on port 8123) | What you'll see |
 | --- | --- |
-| `/` | Jumps straight to the main tree viewer — the same thing as the live site |
-| `/prototypes/acacia-sketch/` | **The main viewer**: the acacia at night, the replay, the timeline, filters, the roots reveal, sound, clip recording |
+| `/` | Jumps straight to the main viewer — the same thing as the live site |
+| `/prototypes/time-axis/` | **The main viewer**: time runs upward, one band per month; private projects shown only as totals (add `?private=hidden` to leave them out of the table) |
+| `/prototypes/acacia-sketch/` | **The classic acacia**: the acacia at night, the replay, the timeline, filters, the roots reveal, sound, clip recording |
 | `/prototypes/grove-sketch/` | A flat map, seen from above, of an imaginary grove of several trees |
 | `/prototypes/grove-walk/` | A grove you can walk through: drag to look around, W/A/S/D keys to move |
 | `/prototypes/acacia-look/` | A still concept board — the only one that also works by just double-clicking the file |
-| `/prototypes/mood-sketch/` | Retired ([#46](https://github.com/webmemo-code/ai-learning-tree/issues/46)) — sends you to the main viewer |
+| `/prototypes/mood-sketch/` | Retired ([#46](https://github.com/webmemo-code/ai-learning-tree/issues/46)) — sends you to the classic acacia |
+| `/prototypes/time-axis-board/multi-axis.html` | The design lab behind the main viewer. The [discovery session](docs/documentation/discovery-session/) tells how its shape was found |
 
 ## Optional: tweak the viewer with the address bar
 

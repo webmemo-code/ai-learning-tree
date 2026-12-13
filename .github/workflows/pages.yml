@@ -1,11 +1,12 @@
 # Deploy the repo as a static GitHub Pages site so the interactive viewers are
 # LIVE links, not code listings:
 #
-#   https://webmemo-code.github.io/ai-learning-tree/prototypes/acacia-sketch/
+#   https://webmemo-code.github.io/ai-learning-tree/prototypes/time-axis/
+#   https://webmemo-code.github.io/ai-learning-tree/prototypes/acacia-sketch/  (classic)
 #
 # No build step — the sketches are plain HTML/JS and fetch ../../data/tree.json
 # relative to themselves, so serving the repo root verbatim is all that's
-# needed. The root index.html redirects to the acacia viewer.
+# needed. The root index.html redirects to the time-axis viewer.
 #
 # Triggers: on push AND chained behind the nightly harvest via workflow_run —
 # the harvest pushes with the default GITHUB_TOKEN, whose pushes deliberately

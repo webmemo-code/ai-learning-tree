@@ -18,9 +18,11 @@ other people who'd like to grow one too.
 
 ## Have a look first — nothing to install
 
-[![The live tree — this image re-captures itself after every nightly harvest deploy](https://webmemo-code.github.io/ai-learning-tree/assets/tree-latest.png)](https://webmemo-code.github.io/ai-learning-tree/prototypes/acacia-sketch/)
+[![The live tree — this image re-captures itself after every nightly harvest deploy](https://webmemo-code.github.io/ai-learning-tree/assets/tree-latest.png)](https://webmemo-code.github.io/ai-learning-tree/prototypes/time-axis/)
 
-**🌳 [Open the interactive tree](https://webmemo-code.github.io/ai-learning-tree/prototypes/acacia-sketch/)** —
+**🕰️ [Open the time-axis view](https://webmemo-code.github.io/ai-learning-tree/prototypes/time-axis/)** — the main view. Height is time, one band per month, oldest at the bottom; each direction around the stem is one kind of work. Private work is counted, but only as totals, never by project name.
+
+**🌳 [Open the classic acacia tree](https://webmemo-code.github.io/ai-learning-tree/prototypes/acacia-sketch/)** —
 it opens like any normal web page. Drag with the mouse to walk around the tree,
 click a leaf or a blossom to see what piece of work it stands for, and press
 *🎬 Replay journey* to watch the whole tree grow again in 30 seconds.
@@ -144,6 +146,7 @@ Only if you want the full story — they get more technical as you go down the l
 | [docs/04-roadmap-and-process.md](docs/04-roadmap-and-process.md) | What's built, what's next, and the path to letting anyone plant a tree |
 | [docs/05-grove.md](docs/05-grove.md) | The forest layer: how several people's trees are arranged without ever moving each other |
 | [docs/research/prior-art.md](docs/research/prior-art.md) | Related work that inspired this: data-art, procedural trees, commit visualizers, digital gardens |
+| [docs/research/no-code-low-code-taxonomy-analysis.md](docs/research/no-code-low-code-taxonomy-analysis.md) | Why the two always-empty BUILD sectors stay: older no-code and low-code work left different traces, so it needs different measuring tools |
 | [docs/decisions/](docs/decisions/) | The decision notes (ADRs) — where open questions were settled |
 
 ## Related project

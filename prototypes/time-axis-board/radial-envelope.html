@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<!--
+================================================================================
+  AI Learning Tree — RADIAL ENVELOPE (3D)
+  prototypes/time-axis-board/radial-envelope.html
+================================================================================
+
+WHAT THIS IS
+  One idea, tested properly: the monthly activity envelope as a 3D SURFACE
+  instead of a 2D outline. Time is vertical (19 monthly rings, Dec 2024 ->
+  Jul 2026). At each ring, the radius in a given compass direction is that
+  SECTOR's commit count for that month. Lofting the 19 rings gives a solid
+  whose cross-section at any height is that month's rosette of activity.
+
+WHERE THE IDEA CAME FROM
+  Moodboard sketch 09 ("Silhouette from envelope") was marked a DEAD END. It
+  drew ONE closed outline whose half-width per month = that month's total
+  commits. Two failures: it threw away all interior detail (sector, mix,
+  project), and because this dataset's mass is at the recent end, the honest
+  outline was a FUNNEL — fat at the top, thin at the base. That is the same
+  inversion that sank trunk-rings ("a bar chart in a hat").
+
+  Walter's reframe: "The silhouette from envelope would radially fan out
+  depending on the rubric?" That is what rescues it. Give every sector its own
+  azimuth and the outline stops being a width and becomes a SURFACE. The
+  funnel problem is attacked directly, because the shape now changes
+  CHARACTER as it rises, not merely scale:
+
+    - base  = SPIKY and LOPSIDED (one sector at a time, all mass in one
+              direction)
+    - top   = ROUNDER and fuller (many sectors at once)
+
+  That is a second maturity signal, structurally independent of the
+  commit/pr/review/issue mix: a shift from working on one thing at a time to
+  working on many in parallel.
+
+THE MEASUREMENT BEHIND IT (the headline finding)
+  Per-month angular asymmetry = |sum(count * unit_vector(azimuth))| / sum(count).
+  0 = mass spread evenly around the compass; 1 = all mass in one direction.
+  Computed live in this page from the log; the trend is downward.
+
+  NOTE: the table below was computed on the ORIGINAL taxonomy azimuths, before the
+  bearings were respaced to an even 45 degrees (see the SECTORS block). Since the
+  metric is a function of azimuth, the numbers moved. It is kept as the historical
+  record of the finding; the live values on screen are the current ones. On the
+  respaced bearings the series runs 1.00 / 1.00 / 0.96 / 0.72 / ... / 0.09 / 0.68 /
+  0.20 / 0.67 / 0.65 — same overall story, but noisier month to month.
+
+    2024-12 1.00   2025-09 1.00   2026-03 0.48
+    2025-01 1.00   2025-10 0.59   2026-04 0.45
+    2025-03 0.92   2025-11 0.62   2026-05 0.49
+    2025-04 0.70   2025-12 0.53   2026-06 0.30
+    2025-06 0.89   2026-01 0.80   2026-07 0.22
+    2025-08 0.97   2026-02 0.67
+
+  HONESTY: the trend is real but NOT monotonic, and this page says so on
+  screen. 2025-08 spikes back to 0.97, 2026-05 ticks up to 0.49. Tiny months
+  are asymmetric for trivial reasons, not structural ones — 2025-05 has ONE
+  commit and therefore scores a perfect 1.00 while meaning nothing at all.
+  Months with < 10 commits are drawn hollow in the sparkline for that reason.
+
+ENCODING (what each channel carries)
+  radius   = COMMITS ONLY, per sector per month, sqrt-scaled. A PR's own
+             commits are already in the log, so sizing on raw events would
+             overstate 2026 by roughly 3x.
+  azimuth  = WHICH SECTOR, in taxonomy order, at an even 45-degree spacing.
+             Presentation-only: it deliberately no longer equals the taxonomy's
+             compass bearing. See the SECTORS block for why.
+  height   = month (uniform spacing; every month gets equal vertical room so
+             the shape is read as a sequence, not a duration).
+  skin     = the MIX (commit/pr/review/issue) as colour temperature and
+             banding, never as size. Review-heavy months read cooler and more
+             banded; pure-commit months read warmer and smoother.
+
+HOW THE THREE HARD PROBLEMS WERE SOLVED
+  1. RING INTERPOLATION. Linear between azimuths gives a faceted star with
+     hard creases. This uses a PERIODIC CATMULL-ROM through all 10 sector
+     control points, resampled to 96 points per ring, so the surface is
+     smooth but still peaks at the true sector bearings. Control points are
+     unevenly spaced in angle (15..350 deg), so the spline is parameterised
+     by ANGLE, not by index — otherwise the wide 225->270->350 gap would
+     distort.
+  2. ZEROS. A sector with 0 commits must not pull the surface to r=0 (a pinch
+     singularity, and visually a spike-in reading as a data event). It also
+     must not be floored so high it looks active. Solution: an explicit
+     CORE RADIUS the surface never goes below, rendered as a visible solid
+     core cylinder. Everything at the core is "no data", and you can see
+     exactly where the core surfaces through the skin. The core is drawn, and
+     labelled, so the floor is never mistaken for signal. Toggle it.
+  3. VERTICAL INTERPOLATION. 19 rings lofted directly show steps. This does
+     a Catmull-Rom in the vertical direction too (8 substeps per month band).
+     BUT 2025-02 is a genuine hole in the log, so it is inserted as a REAL
+     ring pinched to the core radius, and the vertical spline is BROKEN there
+     (segments do not interpolate across the gap). The result is a true waist
+     you can see through, not a smoothed-over dip.
+  4. SCALING. Per-cell range is 0..155 commits. sqrt(count) keeps the 1- and
+     3-commit months visible without letting 2026-07's 155 swallow the page.
+     Stated on-screen in the panel.
+
+EIGHT SECTORS, NOT TEN (the no-code correction)
+  Earlier builds drew all ten taxonomy sectors and treated the permanently-flat
+  no-code/low-code flank as "honest emptiness". Walter corrected the premise:
+
+    "I started with a misconception. The whole point of no-code is to avoid the
+     dev setup complexity, e.g. GitHub, so it will obviously never show as a
+     commit and neither does low-code. Let's remove the two categories
+     altogether, they are meaningless in this visualization."
+
+  Right, and stronger than "empty in this dataset": these sectors are
+  UNOBSERVABLE BY CONSTRUCTION here. Their defining property is not touching a
+  dev toolchain, so a commit-derived view can never see them, no matter how much
+  no-code work happens. Drawing a flat flank was a measurement claim about
+  something the instrument cannot measure.
+
+  The list of eight is HARDCODED IN THIS FILE. generator/taxonomy.mjs is NOT
+  touched: it is append-only and its array index IS the renderer's aSector, so
+  deleting indices 6 and 7 would renumber pro-code and 3d and invalidate every
+  tree.json. That needs a default-v2 taxonomy plus a migration — a separate call.
+
+  BEARINGS WERE THEN RESPACED (Walter: "You correctly removed two categories on the
+  ground axis labels, but now we have to reshuffle to fill the void."). Keeping the
+  taxonomy azimuths after the removal left 270 and 310 vacant and a 125-degree
+  interval between geo (225) and pro-code (350), with the other seven bunched in
+  the 15-225 half. The eight now sit at an even 45 degrees — 15, 60, 105, 150, 195,
+  240, 285, 330 — in the SAME cyclic order, so copy/images/video/3d still form one
+  CREATE arc, then workflows, then seo/geo, then pro-code. This is PRESENTATION
+  ONLY; generator/taxonomy.mjs keeps the real growth directions and is untouched.
+  The cost is stated in the weakness list: bearing here is an ordered categorical
+  axis, not a compass reading.
+
+HONEST WEAKNESSES
+  - AZIMUTH IS NO LONGER A COMPASS BEARING. This is the price of the respacing and
+    it is the most important caveat on the page. Bearing here now encodes only
+    WHICH SECTOR and in what order; it does not point where generator/taxonomy.mjs
+    says that sector grows, and it does not agree with the tree renderer. Anyone
+    reading this object next to the tree must not match them up by direction. The
+    taxonomy file is unchanged and remains the authority.
+  - Spline overshoot after respacing — MEASURED across every month and all 96
+    samples per ring, asking how far the Catmull-Rom bows past the larger of the
+    two control points bracketing each sample. Worst case in the whole object:
+
+      2025-04, az 289, between geo (1.00) and pro-code (0.74) -> r 1.013  (+1.27%)
+
+    That is a large improvement on the pre-respacing figure of +5.6% (2026-07, in
+    the old 125-degree void), and it is the expected result: with every interval
+    at an equal 45 degrees no span can bow further than another simply by being
+    wider. 1.27% is well under a pixel at framing distance. The flanks are still
+    interpolation rather than measurement — only the 8 values AT the bearings are
+    data — but the fiction is now about as small as a smooth ring allows.
+  - The respacing changes the ASYMMETRY NUMBERS, because asymmetry is
+    |sum(count * unit_vector(azimuth))| / sum(count) and the azimuths moved. The
+    figures in "THE MEASUREMENT BEHIND IT" above are the pre-respacing series and
+    are now stale as absolute values. The page computes them live, so what is on
+    screen is always correct for the bearings actually drawn. The qualitative
+    finding survives (early months near 1.00, recent months lower and more
+    spread) but the trend is NOISIER on even bearings than it was on the taxonomy
+    ones, and 2026-03 now reads 0.09 where it read 0.48. Treat asymmetry as a
+    within-this-page comparison, never as a portable constant.
+  - The sector x month grid is only 29% filled. Even with smoothing, most
+    rings are a couple of lobes on a core, so a lot of the surface is floor
+    rather than data.
+  - Catmull-Rom can also dip UNDER the core between a large value and a zero.
+    Radii are clamped so it never reads as a spike-in, but that clamp is itself a
+    drawn decision. Only the 8 values at the sector bearings are data; the 96
+    resampled points between them are inference. The cut view exists partly so
+    you can check the real numbers against the shape.
+  - Uniform month spacing means a 1-commit month gets the same vertical room
+    as a 390-event month. That is deliberate (sequence, not duration) but it
+    does flatter the quiet stretch of mid-2025.
+  - The object is a solid of revolution-ish form, and solids of that kind read
+    as "vase" almost automatically. Whether the spiky base survives that
+    association is exactly what this prototype is for. VERDICT AFTER THE GLASS
+    PASS: the transparent skin helps but does not fully win. What actually
+    breaks the vase reading is the INTERIOR ROSETTES — once you can see 19
+    stacked cross-sections, the eye reads a sequence of measurements rather
+    than a profile. Turn the skin off (Skin button, or ?opacity=0) and the
+    object stops being a vase entirely. That is a real result and the reason
+    the toggle exists rather than a fixed choice being baked in.
+  - The bloom is doing aesthetic work, not analytic work. It makes the lobe
+    dots findable at a glance and gives the silhouette a rim, but no reading in
+    this page depends on it; ?bloom=0 loses beauty and no information.
+
+TRANSPARENCY + BLOOM (the lantern pass)
+  The first build used an OPAQUE MeshStandardMaterial and no post-processing.
+  It read as a lumpy vase: the character change (spiky base -> round top) was
+  measurable in the cut view but invisible in the solid, because an opaque skin
+  destroys depth. Every cross-section but the silhouette was thrown away.
+
+  The fix is two changes that only work together:
+
+  1. THE SKIN IS NOW GLASS. A custom ShaderMaterial rendered in TWO passes —
+     back faces first (BackSide, renderOrder 1), then front faces (FrontSide,
+     renderOrder 2), both with depthWrite:false. Naive DoubleSide transparency
+     sorts per-triangle and tears; front/back separation gives a clean lantern.
+     A fresnel term (pow(1 - |n.v|, 2.4)) keeps the SILHOUETTE bright while the
+     flanks go transparent, so the outline you were reading before survives
+     while the interior opens up.
+
+  2. THERE IS NOW SOMETHING INSIDE TO SEE. 19 interior ROSETTES: each month's
+     true cross-section drawn as a glowing outline plus per-sector spokes and
+     lobe dots at the measured radii. Looking through the skin you now see the
+     whole stack of cut views at once, which is exactly the thing the cut view
+     could only show one at a time. The rosettes are DATA at true radii — no
+     vertical interpolation, no Catmull-Rom flanks — so they are the most
+     honest geometry on screen.
+
+  Bloom is EffectComposer/RenderPass/UnrealBloomPass/OutputPass, configured
+  from prototypes/acacia-sketch/index.html (0.9 / 0.55 / 0.6).
+
+  DEFAULTS, THIRD PASS — skin alpha 0.28, bloom 0.84, threshold 0.76, rings on.
+  Walter's numbers, chosen to cure the regression the previous pass measured and
+  reported. The 0.17/0.94/0.32 build was prettier but its low threshold admitted
+  most of the frame into the bloom, doubling the lit area and bleeding the 19
+  stacked rosettes into one bright column — and "you can see 19 stacked
+  cross-sections" is precisely what stops this object reading as a vase.
+
+  WHAT THE FIX ACTUALLY DID — measured by sampling the rendered frame, not
+  guessed. Identical camera and cut (?cut=18), object region only (the HUD and
+  numbers panel are cropped out of the count):
+
+                        lit pixels   mean saturation   desaturated   blown white
+    0.17 / 0.94 / 0.32     366 800             0.192         44.5%         1.82%
+    0.28 / 0.84 / 0.76     176 219             0.366          6.2%         1.09%
+    skin off (reference)   112 284             0.391          8.0%         1.06%
+
+  The glow wash is gone. Lit area falls 52%, and the share of low-saturation
+  pixels collapses from 44.5% to 6.2% — almost exactly the skin-off reference of
+  8.0%, which means essentially all the remaining desaturation is the object's
+  own geometry rather than bloom halo. Mean saturation nearly doubles. The three
+  numbers move together because they measure one thing: at threshold 0.76 only
+  genuine peaks bloom, so lines are lines again instead of cores wrapped in a
+  wash. Side-by-side crops of the dense 2025-08..2026-04 run make it plain: the
+  old frame has a grey veil over a black sky and softened rings, the new one has
+  a black sky, separated colour panels and countable ring lines.
+
+  DOES THE SKIN AT 0.28 OCCLUDE THE ROSETTES? No — measured, because this was the
+  live worry (the surface self-overlaps 3-4 layers deep on the flanks, and the
+  interior rosettes being visible THROUGH the skin is the whole reason the design
+  works). Taking the 15 884 rosette pixels identified in an alpha=0 frame and
+  reading the same pixels with the skin on:
+
+    alpha 0     mean luminance 182.6   100.0% retain >=75% of no-skin brightness
+    alpha 0.17  mean luminance 196.7    99.9%
+    alpha 0.28  mean luminance 204.3    99.6%
+
+  Luminance on the rosette pixels RISES as the skin thickens rather than falling.
+  That is not a fluke: the rosettes are AdditiveBlending and already at or near
+  saturation, and the skin is NormalBlending drawn with depthWrite:false, so it
+  adds light over them instead of hiding them. The skin becomes more present as a
+  surface (pixels lit only by the skin go 6.2% -> 8.8% of the frame, which is the
+  point — that is what pays back the brightness the threshold removed) without
+  costing the interior read anything measurable.
+
+USAGE
+  Must be SERVED (it fetches ../../data/growth-log.jsonl). From the repo root:
+    python -m http.server 8123
+  then open /prototypes/time-axis-board/radial-envelope.html
+  Params: ?seed=<n>       jitters the organic surface noise deterministically.
+          ?cut=<0..18>    opens on that month's cross-section.
+          ?opacity=<0..1> skin alpha (0 = rosettes only, the "drop the solid" test).
+          ?bloom=<0..2>   bloom strength.  ?thresh=<0..1> bloom threshold.
+          ?skin=0         start with the skin off.  ?rose=0 start with rosettes off.
+          ?rings=0        start with the loft rings off (they are ON by default).
+================================================================================
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Learning Tree — Radial envelope</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05070d; font-family: "Segoe UI", system-ui, sans-serif; }
+  #app { position: fixed; inset: 0; }
+
+  .panel {
+    position: fixed; color: #cfd8e3; background: rgba(10, 16, 28, 0.62);
+    border: 1px solid rgba(120, 160, 230, 0.18); border-radius: 10px;
+    backdrop-filter: blur(7px); padding: 12px 14px; z-index: 10;
+  }
+
+  #hud { top: 14px; left: 16px; max-width: 330px; }
+  #hud h1 { font-size: 15px; margin: 0 0 2px; font-weight: 600; color: #eef4fb; letter-spacing: 0.02em; }
+  #hud .sub { color: #8fa3ba; font-size: 11.5px; margin-bottom: 9px; line-height: 1.5; }
+  #hud .enc { font-size: 11px; color: #9fb2c8; line-height: 1.65; margin-bottom: 9px; }
+  #hud .enc b { color: #cfe0f2; font-weight: 600; }
+  #hud .warn { color: #ffb08a; }
+
+  .btnrow { display: flex; flex-wrap: wrap; gap: 6px; }
+  button {
+    font: inherit; font-size: 11.5px; padding: 4px 9px; border-radius: 7px; cursor: pointer;
+    color: #eaf2fb; background: rgba(90, 140, 220, 0.22); border: 1px solid rgba(140, 180, 240, 0.35);
+  }
+  button:hover { background: rgba(120, 170, 245, 0.34); }
+  button[aria-pressed="true"] { background: rgba(120, 200, 245, 0.4); border-color: rgba(170, 220, 255, 0.65); }
+
+  /* ---- look controls (transparency / bloom) ---- */
+  #look { margin-top: 10px; border-top: 1px solid rgba(120, 160, 230, 0.16); padding-top: 9px; }
+  #look .sl { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  #look .sl label { font-size: 10.5px; color: #9fb2c8; width: 62px; flex: none; }
+  #look .sl input[type="range"] { flex: 1; accent-color: #ffcf6e; height: 14px; }
+  #look .sl .v { font-size: 10.5px; color: #cfe0f2; width: 30px; text-align: right;
+                 font-variant-numeric: tabular-nums; flex: none; }
+  #look .note { font-size: 10px; color: #7f93aa; line-height: 1.5; margin-top: 6px; }
+
+  /* ---- cut slider ---- */
+  #cutbar { bottom: 14px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); }
+  #cutbar .row { display: flex; align-items: center; gap: 10px; }
+  #cutbar label { font-size: 11px; color: #9fb2c8; white-space: nowrap; }
+  #cutMonth { font-size: 12.5px; color: #eef4fb; min-width: 74px; font-variant-numeric: tabular-nums; }
+  #cutRange { flex: 1; accent-color: #4fd8c4; }
+  #bPlay { flex: none; min-width: 72px; text-align: left; }
+  #bPlay[aria-pressed="true"] { background: rgba(79, 216, 196, 0.34); border-color: rgba(120, 240, 220, 0.6); }
+  #cutSpeed {
+    font: inherit; font-size: 11px; padding: 3px 4px; border-radius: 6px; flex: none; cursor: pointer;
+    color: #eaf2fb; background: rgba(90, 140, 220, 0.22); border: 1px solid rgba(140, 180, 240, 0.35);
+  }
+  #cutSpeed option { background: #0a1220; color: #eaf2fb; }
+  #cutInfo { font-size: 11px; color: #8fa3ba; margin-top: 6px; min-height: 15px; line-height: 1.45; }
+  #cutInfo b { color: #cfe0f2; }
+  #cutInfo .gap { color: #ff9d9d; }
+
+  /* ---- side panel: the numbers ---- */
+  #numbers {
+    top: 14px; right: 16px; width: 306px; max-height: calc(100vh - 28px);
+    overflow-y: auto; font-size: 11px;
+  }
+  #numbers b.hd { color: #cfe0f2; font-weight: 600; display: block; margin-bottom: 7px; font-size: 11.5px; }
+  #numbers table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  #numbers th { color: #7f93aa; font-weight: 500; text-align: right; padding: 0 0 4px 3px; font-size: 9.5px; }
+  #numbers th.l { text-align: left; }
+  #numbers td { text-align: right; padding: 1px 0 1px 3px; color: #9fb2c8; }
+  #numbers td.l { text-align: left; color: #cfd8e3; cursor: pointer; }
+  #numbers td.l:hover { color: #eaf2fb; text-decoration: underline; }
+  #numbers tr.on td { background: rgba(120, 200, 245, 0.16); color: #eaf2fb; }
+  #numbers tr.gap td { color: #ff9d9d; }
+  #numbers td.z { color: #3d4757; }
+  #numbers .foot { color: #7f93aa; margin-top: 9px; line-height: 1.55; font-size: 10.5px; }
+  #numbers .foot b { color: #a8bccf; }
+
+  /* ---- asymmetry sparkline ---- */
+  #asym { margin-top: 11px; border-top: 1px solid rgba(120, 160, 230, 0.16); padding-top: 9px; }
+  #asym canvas { width: 100%; height: 62px; display: block; }
+  #asym .cap { color: #7f93aa; font-size: 10.5px; line-height: 1.5; margin-top: 5px; }
+  #asym .cap b { color: #a8bccf; }
+
+  #err {
+    position: fixed; inset: 0; display: none; place-items: center; z-index: 50;
+    background: rgba(5, 7, 13, 0.94); color: #cfd8e3; text-align: center; padding: 24px;
+  }
+  #err.on { display: grid; }
+  #err .box { max-width: 540px; }
+  #err h2 { color: #ff9d9d; font-size: 18px; margin: 0 0 10px; }
+  #err p { font-size: 13.5px; line-height: 1.65; color: #aab8c9; }
+  #err code { background: rgba(120, 160, 230, 0.16); padding: 2px 6px; border-radius: 5px; color: #eaf2fb; }
+
+  @media (max-width: 900px) {
+    /* Walter liked the trunk-rings side panels; on mobile they must shrink, not vanish */
+    #numbers { width: 190px; font-size: 10px; padding: 9px 10px; max-height: 46vh; }
+    #numbers .foot, #asym .cap { display: none; }
+    #hud { max-width: 210px; }
+    #hud .enc { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div class="panel" id="hud">
+  <h1>Radial envelope</h1>
+  <div class="sub">Monthly activity as a lofted 3D surface. Radius at (month, bearing) = that sector's commits that month.</div>
+  <div class="enc">
+    <b>radius</b> commits only, sqrt-scaled &middot; <b>bearing</b> sector &middot; <b>height</b> month<br>
+    <b>skin</b> commit/pr/review/issue mix (colour + banding, never size)<br>
+    <b>rosettes</b> the 19 cross-sections at their TRUE radii, inside the glass<br>
+    <span class="warn">base spiky &amp; lopsided &rarr; top rounder</span> = the finding
+  </div>
+  <div class="btnrow">
+    <button id="bCut" type="button" aria-pressed="false" title="Slice the solid at one month to read its rosette">&#9986; Cut view</button>
+    <button id="bCore" type="button" aria-pressed="true" title="Show the baseline core radius that zero-commit sectors rest on">&#9711; Core</button>
+    <button id="bSpin" type="button" aria-pressed="true">&#9199; Orbit</button>
+    <button id="bWire" type="button" aria-pressed="true" title="Show the 96-point rings the surface is lofted through">&#9638; Rings</button>
+    <button id="bFrame" type="button" title="Reset the camera to frame the whole solid">&#8982; Fit</button>
+  </div>
+  <div class="btnrow" style="margin-top:6px">
+    <button id="bSkin" type="button" aria-pressed="true" title="The translucent outer envelope. Turn it off to test the rosette stack on its own.">&#9673; Skin</button>
+    <button id="bRose" type="button" aria-pressed="true" title="The 19 monthly cross-sections drawn inside the solid at their TRUE measured radii">&#10052; Rosettes</button>
+    <button id="bShare" type="button" title="Copy a link that reproduces exactly this look">&#128279; Link</button>
+  </div>
+  <div id="look">
+    <div class="sl">
+      <label for="sOpacity">skin alpha</label>
+      <input id="sOpacity" type="range" min="0" max="0.6" step="0.005" value="0.28">
+      <span class="v" id="vOpacity">.28</span>
+    </div>
+    <div class="sl">
+      <label for="sBloom">bloom</label>
+      <input id="sBloom" type="range" min="0" max="2" step="0.02" value="0.84">
+      <span class="v" id="vBloom">.84</span>
+    </div>
+    <div class="sl">
+      <label for="sThresh">threshold</label>
+      <input id="sThresh" type="range" min="0" max="1" step="0.01" value="0.76">
+      <span class="v" id="vThresh">.76</span>
+    </div>
+    <div class="note">
+      Alpha 0 = rosettes alone. Threshold is the separation lever: at .76 only genuine
+      lobe peaks bloom, so the 19 stacked rosettes stay countable instead of bleeding
+      into one column. Skin alpha .28 pays back the brightness that costs.
+      <br>?opacity=0.17&amp;bloom=0.94&amp;thresh=0.32 restores the previous hot look.
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="numbers">
+  <b class="hd">Commits per sector per month</b>
+  <table id="tbl"></table>
+  <div id="asym">
+    <canvas id="asymCv" width="560" height="124"></canvas>
+    <div class="cap">
+      <b>Angular asymmetry</b> — 1.00 = all commits in one compass direction,
+      0 = spread evenly. Hollow dots are months with &lt;10 commits, where the
+      number is arithmetic noise rather than a habit.
+    </div>
+  </div>
+  <div class="foot">
+    <b>sqrt scale</b> on radius: 155 commits is ~12x the radius of 1, not 155x.<br>
+    <b>Core radius</b> is a drawn floor, not data — every zero rests on it.<br>
+    <b>2025-02</b> is missing from the log entirely: a real pinch, never interpolated.<br>
+    <b>8 sectors, not 10.</b> no-code and low-code are dropped from this page: work
+    that avoids the dev setup never produces a commit, so a commit-derived view
+    cannot observe them at all.<br>
+    <b>Bearings are respaced,</b> 45&deg; apart, in taxonomy order — presentation
+    only. Dropping two sectors left a 125&deg; void; an even octagon gives every
+    lobe the same angular budget. Azimuth here means &ldquo;which sector&rdquo;,
+    not a compass direction, and <b>generator/taxonomy.mjs</b> is unchanged.<br>
+    <b>Rosettes are the measurement.</b> Their outlines and lobe dots sit on true
+    radii at true month heights. The skin between two rosettes is Catmull-Rom
+    inference — which is why the skin is the faint thing and the rosettes glow.
+  </div>
+</div>
+
+<div class="panel" id="cutbar">
+  <div class="row">
+    <button id="bPlay" type="button" title="Sweep the cut plane through all 20 months. Any drag of the slider cancels it.">&#9654; Play</button>
+    <label for="cutRange">Cut plane</label>
+    <span id="cutMonth">—</span>
+    <input id="cutRange" type="range" min="0" max="18" step="1" value="18">
+    <select id="cutSpeed" title="Seconds for the whole Dec '24 → Jul '26 sweep">
+      <option value="8">8s</option>
+      <option value="12" selected>12s</option>
+      <option value="20">20s</option>
+    </select>
+  </div>
+  <div id="cutInfo"></div>
+</div>
+
+<div id="err"><div class="box">
+  <h2>Couldn't load the growth log</h2>
+  <p id="errMsg"></p>
+  <p>This page fetches <code>../../data/growth-log.jsonl</code>, so it must be served over
+  http(s). Opening the file directly (<code>file://</code>) blocks the fetch.
+  From the repo root run <code>python -m http.server 8123</code> and visit
+  <code>/prototypes/time-axis-board/radial-envelope.html</code>.</p>
+</div></div>
+
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.181/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.181/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* ==========================================================================
+   0 · constants, params, palette
+   ========================================================================== */
+const PARAMS = new URLSearchParams(location.search);
+const SEED = (() => { const v = parseInt(PARAMS.get('seed'), 10); return Number.isFinite(v) ? v : 7; })();
+
+// ---- look defaults. Tuned together, not independently (see header). ----
+const numParam = (name, def, lo, hi) => {
+  const v = parseFloat(PARAMS.get(name));
+  return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def;
+};
+/* Defaults, third revision. The .17/.94/.32 build was measured to double the lit
+   area and bleed the 19 stacked rosettes into one bright column (table in the
+   header). Walter agreed with that reading and picked the cure by eye:
+
+     alpha .28 / bloom .84 / threshold .76 / rings ON
+
+   The load-bearing move is THRESHOLD, up from .32 to .76. Bloom only sees pixels
+   brighter than the threshold, so .76 restricts the glow to genuine lobe peaks
+   instead of admitting every faint outline and skin gradient — that is what gives
+   the rosettes their separation back. Strength comes down slightly (.94 -> .84)
+   because the surviving peaks are the bright ones and do not need as much push.
+   Skin alpha goes UP (.17 -> .28) to pay back the overall brightness the higher
+   threshold removes, since much less of the frame is glowing now.
+   ?opacity=0.17&bloom=0.94&thresh=0.32 restores the previous look exactly. */
+const LOOK = {
+  opacity: numParam('opacity', 0.28, 0, 0.6),   // per-face skin alpha
+  bloom:   numParam('bloom',   0.84, 0, 2),
+  thresh:  numParam('thresh',  0.76, 0, 1),
+  skin:    PARAMS.get('skin') !== '0',
+  rose:    PARAMS.get('rose') !== '0',
+  rings:   PARAMS.get('rings') !== '0',        // the 96-point loft rings — ON by default now
+};
+
+// savanna-night palette, lifted from prototypes/acacia-sketch/index.html
+const PAL = {
+  sky:  0x05070d, haze: 0x5aa66a, dusk: 0x4fd8c4, glow: 0xffcf6e,
+  star: 0xe8ecff, bark: 0x6b5a48, dead: 0x5c6672, ink: 0xcfd8e3, dim: 0x7f93aa,
+};
+
+/* --------------------------------------------------------------------------
+   SECTORS — EIGHT, not the taxonomy's ten. Deliberate, local to this prototype.
+   --------------------------------------------------------------------------
+   build.no-code and build.low-code are GONE from this page. Walter's correction,
+   which is conceptual and not a data observation:
+
+     "I started with a misconception. The whole point of no-code is to avoid the
+      dev setup complexity, e.g. GitHub, so it will obviously never show as a
+      commit and neither does low-code. Let's remove the two categories
+      altogether, they are meaningless in this visualization."
+
+   That is the right call and it is stronger than "they happen to be empty".
+   These two sectors are UNOBSERVABLE BY CONSTRUCTION in a commit-derived view:
+   the defining property of no-code/low-code work is that it does not go through
+   a git repo, so a commit log can never contain evidence of it. Drawing them as
+   permanently-flat control points was not honest emptiness, it was a category
+   error — a measurement claim about something the instrument cannot see. A
+   future no-code panel would need a different data source entirely (tool
+   telemetry, manual logging), not this one.
+
+   SCOPE — this list is HARDCODED HERE and generator/taxonomy.mjs is NOT touched.
+   That file is explicitly append-only ("the array index is the sector's aSector
+   value in the renderer... Never reorder"). Deleting indices 6 and 7 there would
+   silently renumber build.pro-code (8->6) and create.3d (9->7) and invalidate
+   every tree.json ever generated. Dropping the two sectors for real needs a
+   default-v2 taxonomy plus a migration, which is a separate decision and not
+   this prototype's to make. So the eight live here, by value, on purpose.
+
+   AZIMUTHS ARE PRESENTATION-ONLY AND DELIBERATELY DIVERGE FROM THE TAXONOMY.
+   --------------------------------------------------------------------------
+   generator/taxonomy.mjs still carries the default-v1 bearings (15, 55, 95, 115,
+   140, 185, 225, 270, 310, 350) and is NOT touched by this file — it is
+   append-only, its array index is the renderer's aSector, and the tree renderer
+   keeps using those real growth directions. What changed is only how THIS page
+   lays the eight surviving sectors out around its own compass.
+
+   WHY. Dropping no-code (270) and low-code (310) vacated a third of the circle,
+   leaving a 125-degree interval between geo (225) and pro-code (350) with no
+   control point in it, while the other seven bunched into the 15-225 half at
+   intervals as tight as 20 degrees. That is a 6:1 spread, and the object was
+   dense on one side and hollow on the other BY CONSTRUCTION rather than by
+   measurement — a form artefact of two removed categories, not a fact about the
+   work. Walter's call: "You correctly removed two categories on the ground axis
+   labels, but now we have to reshuffle to fill the void."
+
+   WHAT. The eight are respaced at an exact 45 degrees, phase-locked to copy's
+   original 15 so the object does not rotate wholesale. THE CYCLIC ORDER IS
+   PRESERVED exactly — copy, images, video, 3d, workflows, seo, geo, pro-code —
+   so the limb grouping still reads as you go round: the four CREATE sectors
+   occupy one arc, AUTOMATE follows, then the two DISTRIBUTE sectors, then BUILD.
+   Neighbours stay neighbours; only the spacing between them is regularised.
+
+     copy      15 -> 15      workflows  140 -> 195
+     images    55 -> 60      seo        185 -> 240
+     video     95 -> 105     geo        225 -> 285
+     3d       115 -> 150     pro-code   350 -> 330
+
+   WHAT IT COSTS. Azimuth on this page no longer answers "where does this sector
+   point in the taxonomy" — it answers "which sector is this, in taxonomy order".
+   Bearing is now an ORDERED CATEGORICAL axis, not a compass reading, and it no
+   longer matches the tree renderer's directions. That is an acceptable trade for
+   a prototype whose whole subject is the SHAPE of the monthly cross-section: a
+   regular octagon of control points means every lobe is measured against the
+   same angular budget, so "spiky and lopsided" vs "round and full" becomes a
+   property of the data instead of a property of the vacated flank. It would NOT
+   be acceptable in the tree renderer, which is why that file is untouched.
+   -------------------------------------------------------------------------- */
+const SECTORS = [
+  { id: 'create.copy',        label: 'copy',      az: 15,  hue: 0xffb454 },
+  { id: 'create.images',      label: 'images',    az: 60,  hue: 0xff6ec7 },
+  { id: 'create.video',       label: 'video',     az: 105, hue: 0xff5d73 },
+  { id: 'create.3d',          label: '3d',        az: 150, hue: 0xff8f4d },
+  { id: 'automate.workflows', label: 'workflows', az: 195, hue: 0x7ce65a },
+  { id: 'distribute.seo',     label: 'seo',       az: 240, hue: 0x35d0ba },
+  { id: 'distribute.geo',     label: 'geo',       az: 285, hue: 0x4aa8ff },
+  // build.no-code and build.low-code removed — see above. Their old bearings
+  // (270, 310) are not "left empty" any more; the circle is re-divided by eight.
+  { id: 'build.pro-code',     label: 'pro-code',  az: 330, hue: 0x6a8dff },
+].sort((a, b) => a.az - b.az);   // spline needs them in angular order
+
+const RING_N   = 96;    // resampled points per ring
+const SUB_V    = 8;     // vertical substeps per month band
+const CORE_R   = 0.30;  // baseline radius zeros rest on — DRAWN, never silent
+const MAX_R    = 4.2;   // radius of the largest cell (2026-07 geo, 155 commits)
+const BAND_H   = 1.05;  // vertical room per month
+
+const deg = (d) => d * Math.PI / 180;
+
+// deterministic noise so ?seed= is reproducible
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const fatal = (msg) => {
+  document.getElementById('errMsg').textContent = msg;
+  document.getElementById('err').classList.add('on');
+};
+
+/* ==========================================================================
+   1 · data — load the real log, bucket monthly, invent nothing
+   ========================================================================== */
+const LOG_PATH = '../../data/growth-log.jsonl';
+let RAW = [];
+try {
+  const res = await fetch(LOG_PATH, { cache: 'no-cache' });
+  if (!res.ok) throw new Error('HTTP ' + res.status + ' fetching ' + LOG_PATH);
+  const text = await res.text();
+  RAW = text.split(/\r?\n/).filter(Boolean).map((l, i) => {
+    try { return JSON.parse(l); }
+    catch { throw new Error('malformed JSON on line ' + (i + 1) + ' of growth-log.jsonl'); }
+  });
+  if (!RAW.length) throw new Error('growth-log.jsonl is empty');
+} catch (e) {
+  fatal(e.message || String(e));
+  throw e;
+}
+
+// --- month axis: walk calendar months from first to last so a MISSING month
+// --- (2025-02) appears as a real row rather than being skipped over.
+function monthKey(ts) { return ts.slice(0, 7); }
+function addMonth(key) {
+  let [y, m] = key.split('-').map(Number);
+  m += 1; if (m > 12) { m = 1; y += 1; }
+  return y + '-' + String(m).padStart(2, '0');
+}
+const seenMonths = new Set(RAW.map((e) => monthKey(e.ts)));
+const sortedSeen = [...seenMonths].sort();
+const MONTHS = [];
+for (let k = sortedSeen[0]; ; k = addMonth(k)) {
+  MONTHS.push(k);
+  if (k === sortedSeen[sortedSeen.length - 1]) break;
+}
+
+const MI = new Map(MONTHS.map((k, i) => [k, i]));
+const SI = new Map(SECTORS.map((s, i) => [s.id, i]));
+
+// rows[monthIndex] = { key, present, commits[sectorIndex], total, kinds{}, asym }
+const rows = MONTHS.map((key) => ({
+  key, present: seenMonths.has(key),
+  commits: new Array(SECTORS.length).fill(0),
+  total: 0, kinds: {}, events: 0, asym: 0,
+}));
+
+for (const e of RAW) {
+  const r = rows[MI.get(monthKey(e.ts))];
+  if (!r) continue;
+  r.events++;
+  r.kinds[e.kind] = (r.kinds[e.kind] || 0) + 1;
+  if (e.kind !== 'commit') continue;          // RADIUS IS COMMITS ONLY
+  const si = SI.get(e.sector);
+  if (si === undefined) continue;             // unknown sector: counted in events, not radius
+  r.commits[si]++; r.total++;
+}
+
+// angular asymmetry — the headline finding, computed here not hard-coded
+for (const r of rows) {
+  let x = 0, y = 0;
+  SECTORS.forEach((s, i) => { const v = r.commits[i]; x += v * Math.cos(deg(s.az)); y += v * Math.sin(deg(s.az)); });
+  r.asym = r.total ? Math.hypot(x, y) / r.total : 0;
+}
+
+const MAX_CELL = Math.max(1, ...rows.map((r) => Math.max(...r.commits)));
+
+// sqrt scale, stated on the page. Zero maps exactly to the core, never below.
+const radiusOf = (c) => (c <= 0 ? CORE_R : CORE_R + Math.sqrt(c / MAX_CELL) * (MAX_R - CORE_R));
+
+/* ==========================================================================
+   2 · ring geometry — periodic Catmull-Rom BY ANGLE
+   --------------------------------------------------------------------------
+   The eight sectors now sit at an exact 45 deg apart (15, 60, 105, 150, 195,
+   240, 285, 330 — see the SECTORS block for why the taxonomy bearings were
+   respaced). With uniform spacing, parameterising by angle and parameterising by
+   index are IDENTICAL, so this code is no longer load-bearing for correctness —
+   but it is kept, because it is what makes the spacing a free choice rather than
+   a constraint, and any future change to the bearings would silently break a
+   by-index spline.
+
+   Uniform control points also fix the Catmull-Rom behaviour: every span now has
+   the same angular budget, so no interval can bow further than another simply by
+   being wider. The old 125-deg geo->pro-code flank could bulge 5.6% past its
+   larger endpoint; measured after respacing the worst case is far smaller (see
+   the header). What remains true regardless: only the values AT the eight
+   bearings are measurement, everything between them is inference.
+   ========================================================================== */
+function catmull(p0, p1, p2, p3, t) {
+  const t2 = t * t, t3 = t2 * t;
+  return 0.5 * ((2 * p1) + (-p0 + p2) * t +
+    (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+    (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+}
+
+// Build one ring of RING_N radii from a per-sector radius array.
+function ringRadii(radii) {
+  const n = SECTORS.length;
+  const az = SECTORS.map((s) => s.az);
+  const out = new Float32Array(RING_N);
+  for (let k = 0; k < RING_N; k++) {
+    const a = (k / RING_N) * 360;
+    // locate the control interval containing angle a (periodic)
+    let i = 0;
+    while (i < n && az[i] <= a) i++;
+    const i1 = (i - 1 + n) % n, i2 = i % n;
+    const i0 = (i1 - 1 + n) % n, i3 = (i2 + 1) % n;
+    let a1 = az[i1], a2 = az[i2];
+    if (a2 <= a1) a2 += 360;                     // wrap across 350 -> 15
+    let aa = a; if (aa < a1) aa += 360;
+    const t = (aa - a1) / (a2 - a1 || 1);
+    const v = catmull(radii[i0], radii[i1], radii[i2], radii[i3], t);
+    // Catmull-Rom overshoots between extremes; clamp so it can never dip
+    // below the drawn core (which would read as a spike-in, i.e. fake data).
+    out[k] = Math.max(CORE_R, v);
+  }
+  return out;
+}
+
+// Per-month rings at true data heights.
+const monthRings = rows.map((r) => ringRadii(r.commits.map(radiusOf)));
+
+/* ==========================================================================
+   3 · vertical loft — smooth, BUT broken at the 2025-02 gap
+   --------------------------------------------------------------------------
+   A missing month is not a low month. We insert it as a real ring pinched to
+   the core, and we do NOT let the vertical spline interpolate across it: the
+   segments on either side are splined independently, so the waist is a true
+   feature you can see through rather than a smoothed dip.
+   ========================================================================== */
+const yOf = (i) => i * BAND_H;
+
+// Split the month index range into contiguous runs of PRESENT months.
+const runs = [];
+{
+  let cur = null;
+  rows.forEach((r, i) => {
+    if (r.present) { if (!cur) { cur = { i0: i, i1: i }; runs.push(cur); } else cur.i1 = i; }
+    else cur = null;
+  });
+}
+
+// levels[] = { y, radii[RING_N], mi (fractional month index) }
+const levels = [];
+for (const run of runs) {
+  const len = run.i1 - run.i0;
+  if (len === 0) {                              // isolated single month: emit flat slab
+    levels.push({ y: yOf(run.i0) - BAND_H * 0.32, radii: monthRings[run.i0], mi: run.i0 });
+    levels.push({ y: yOf(run.i0) + BAND_H * 0.32, radii: monthRings[run.i0], mi: run.i0 });
+    continue;
+  }
+  const steps = len * SUB_V;
+  for (let s = 0; s <= steps; s++) {
+    const f = run.i0 + (s / steps) * len;       // fractional month index
+    const i1 = Math.min(run.i1, Math.floor(f)), t = f - i1;
+    const i2 = Math.min(run.i1, i1 + 1);
+    const i0 = Math.max(run.i0, i1 - 1), i3 = Math.min(run.i1, i2 + 1);
+    const radii = new Float32Array(RING_N);
+    for (let k = 0; k < RING_N; k++) {
+      radii[k] = Math.max(CORE_R, catmull(
+        monthRings[i0][k], monthRings[i1][k], monthRings[i2][k], monthRings[i3][k], t));
+    }
+    levels.push({ y: yOf(f), radii, mi: f });
+  }
+}
+// The gap months themselves: an explicit pinched ring at the core, so the
+// solid genuinely necks to nothing there.
+rows.forEach((r, i) => {
+  if (r.present) return;
+  const radii = new Float32Array(RING_N).fill(CORE_R);
+  levels.push({ y: yOf(i), radii, mi: i, gap: true });
+});
+levels.sort((a, b) => a.y - b.y);
+
+const TOP_Y = yOf(rows.length - 1);
+
+/* ==========================================================================
+   4 · scene
+   ========================================================================== */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(PAL.sky);
+// gentle fog only — the object is ~20 units tall and framed from ~28 units out,
+// so anything denser greys out the base exactly where the spiky detail lives
+scene.fog = new THREE.FogExp2(PAL.sky, 0.006);
+
+// Frame the WHOLE solid: it is tall and thin, so the vertical extent drives the
+// distance, not the radius. Solve the fov for the full height plus headroom, then
+// pull back a little more so the month ladder and sector labels stay inside frame.
+const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 300);
+function frameAll() {
+  const halfH = TOP_Y / 2 + 1.6;
+  const vFov = deg(camera.fov);
+  const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+  const distV = halfH / Math.tan(vFov / 2);
+  const distH = (MAX_R + 2.6) / Math.tan(hFov / 2);
+  const d = Math.max(distV, distH) * 1.06;
+  camera.position.set(d * 0.72, TOP_Y * 0.52 + 1.4, d * 0.72);
+  controls.target.set(0, TOP_Y * 0.5, 0);
+  controls.update();
+}
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.getElementById('app').appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.5;
+controls.minDistance = 5;
+controls.maxDistance = 90;
+frameAll();
+
+/* ---- bloom pipeline ------------------------------------------------------
+   Structure copied from prototypes/acacia-sketch/index.html (which took it from
+   ai-periodic-cube's bloomComposer): RenderPass -> UnrealBloomPass -> OutputPass.
+   Acacia's numbers are 0.9 / 0.55 / 0.6, tuned for sparse bright fireflies
+   against black. This object is a large continuous surface, so that strength
+   floods it — which is why the previous build ran 0.62 / 0.42.
+
+   NOW 0.84 / 0.76 by Walter's direct choice, after the 0.94/0.32 build was
+   measured to bleed the rosettes together. This is the SEPARATION setting: the
+   high threshold means only pixels already near-peak brightness enter the bloom
+   at all, so lobe dots and strong outlines still get their halo while the faint
+   near-core stretches and the skin gradient stay crisp. Strength barely matters
+   once the threshold is doing the gating, which is why it could come down.
+   Measured before/after table is in the header.
+   ------------------------------------------------------------------------- */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(innerWidth, innerHeight), LOOK.bloom, 0.5, LOOK.thresh);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+scene.add(new THREE.HemisphereLight(0x9fc4ff, 0x1a2418, 0.85));
+const key = new THREE.DirectionalLight(0xfff0d6, 1.15); key.position.set(6, 14, 8); scene.add(key);
+const rim = new THREE.DirectionalLight(0x6ea8ff, 0.55); rim.position.set(-9, 5, -7); scene.add(rim);
+
+/* ---- ground haze disc, for the savanna-night family look ----
+   NOTE the bloom interaction: at the pre-bloom opacity (0.05 of a saturated
+   green) this 26-unit disc sat just above the bloom threshold and bloomed into
+   an enormous glowing dome that swallowed the bottom third of the frame — and
+   the bottom of this object is exactly where the spiky, lopsided early months
+   live. It is now dark enough to stay UNDER the threshold at every bloom
+   setting the slider offers, so it grounds the object without competing.       */
+{
+  // Radially faded so there is no hard horizon line cutting across the base of
+  // the object. A flat-alpha disc reads as a floor edge exactly where the
+  // earliest, most asymmetric months are, and it survived bloom as a bright arc.
+  const g = new THREE.RingGeometry(0.4, 22, 96, 8);
+  const p = g.attributes.position, col = [];
+  for (let i = 0; i < p.count; i++) {
+    const d = Math.hypot(p.getX(i), p.getY(i));
+    const f = Math.max(0, 1 - (d - 0.4) / (22 - 0.4));
+    const a = Math.pow(f, 2.2) * 0.36;
+    col.push(0.055 * a, 0.16 * a, 0.10 * a);   // pre-multiplied against black
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.MeshBasicMaterial({
+    vertexColors: true, transparent: true, opacity: 1, side: THREE.DoubleSide,
+    depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const disc = new THREE.Mesh(g, m); disc.rotation.x = -Math.PI / 2; disc.position.y = -0.02;
+  disc.renderOrder = -1;
+  scene.add(disc);
+}
+
+/* ==========================================================================
+   5 · the envelope surface
+   --------------------------------------------------------------------------
+   Vertex colour carries TWO things at once, neither of them size:
+     - hue: blended sector hue, weighted by how much each sector contributes
+            to the radius at this bearing (so a lobe is its sector's colour)
+     - temperature/banding: the month's commit/pr/review/issue MIX
+   ========================================================================== */
+const rnd = mulberry32(SEED);
+const noiseTable = Array.from({ length: 512 }, () => rnd() - 0.5);
+
+// mix -> a 0..1 "collaboration" number: share of events that are NOT plain commits.
+// Pure-commit month = 0 (warm, smooth). Review/PR-heavy = ->1 (cool, banded).
+function collabOf(r) {
+  if (!r.events) return 0;
+  const c = r.kinds.commit || 0;
+  return 1 - c / r.events;
+}
+const collabAt = (mi) => {
+  const i1 = Math.max(0, Math.min(rows.length - 1, Math.floor(mi)));
+  const i2 = Math.max(0, Math.min(rows.length - 1, i1 + 1));
+  const t = mi - i1;
+  return collabOf(rows[i1]) * (1 - t) + collabOf(rows[i2]) * t;
+};
+
+// Sector hue at a bearing: weight each sector by angular proximity AND by its
+// share of the radius, so an empty flank stays neutral grey instead of borrowing
+// colour from a loud neighbour.
+const sectorColors = SECTORS.map((s) => new THREE.Color(s.hue));
+const neutral = new THREE.Color(PAL.dead);
+function hueAt(k, radii, commits) {
+  const a = (k / RING_N) * 360;
+  let wr = 0, wg = 0, wb = 0, wsum = 0;
+  SECTORS.forEach((s, i) => {
+    let d = Math.abs(((a - s.az + 540) % 360) - 180);
+    d = 180 - d;                                  // angular distance 0..180
+    const prox = Math.exp(-(d * d) / (2 * 26 * 26));
+    const w = prox * commits[i];
+    if (w > 0) { const c = sectorColors[i]; wr += c.r * w; wg += c.g * w; wb += c.b * w; wsum += w; }
+  });
+  if (wsum <= 0) return neutral;
+  return new THREE.Color(wr / wsum, wg / wsum, wb / wsum);
+}
+
+/* --------------------------------------------------------------------------
+   THE GLASS SKIN
+   --------------------------------------------------------------------------
+   A standard lit material cannot do this job: we need the SILHOUETTE to stay
+   bright (that is the outline the whole reading depends on) while the flanks
+   go see-through (so the interior rosettes read). That is a fresnel, and it is
+   cheaper and more controllable as a small custom shader than as a patched
+   MeshPhysicalMaterial.
+
+   Rendering strategy — this matters more than the shader does:
+     pass 1  BackSide  (renderOrder 1) — the far wall of the lantern
+     pass 2  FrontSide (renderOrder 2) — the near wall, drawn over it
+   Both depthWrite:false, NormalBlending, so nothing occludes the rosettes and
+   nothing z-fights. Naive side:DoubleSide + transparent sorts per-DRAW not
+   per-triangle, so the far and near walls fight and the surface visibly tears
+   as the camera orbits. Two passes is the fix, and it also gives the correct
+   "thicker where you look through more glass" cue for free.
+   -------------------------------------------------------------------------- */
+const skinUniforms = {
+  uOpacity: { value: LOOK.opacity },
+  uRim:     { value: 1.0 },
+  uBack:    { value: 0.0 },     // 1 on the back-face pass: dimmer, cooler
+};
+function makeSkinMaterial(side, back) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uOpacity: skinUniforms.uOpacity,
+      uRim: skinUniforms.uRim,
+      uBack: { value: back ? 1 : 0 },
+    },
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    side,
+    blending: THREE.NormalBlending,
+    clipping: true,          // REQUIRED: custom shaders opt in to clipping planes
+    clippingPlanes: [],
+    vertexShader: `
+      #include <common>
+      #include <clipping_planes_pars_vertex>
+      varying vec3 vCol;
+      varying vec3 vNrm;
+      varying vec3 vView;
+      void main() {
+        #include <begin_vertex>
+        #include <project_vertex>
+        #include <clipping_planes_vertex>
+        vCol  = color;
+        vNrm  = normalize(normalMatrix * normal);
+        vView = normalize(-mvPosition.xyz);
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      #include <common>
+      #include <clipping_planes_pars_fragment>
+      uniform float uOpacity;
+      uniform float uRim;
+      uniform float uBack;
+      varying vec3 vCol;
+      varying vec3 vNrm;
+      varying vec3 vView;
+      void main() {
+        #include <clipping_planes_fragment>
+        // fresnel: 0 face-on, 1 at the silhouette. The exponent decides how much
+        // of the flank stays readable — 2.4 keeps a wide-enough band that lobes
+        // still show their hue, rather than only a hairline outline.
+        float f = pow(1.0 - clamp(abs(dot(normalize(vNrm), normalize(vView))), 0.0, 1.0), 2.4);
+        // Back wall is dimmed so the near wall reads as "in front" without a
+        // depth test doing it. Without this the lantern looks inside-out.
+        float dim = mix(1.0, 0.55, uBack);
+        float a = uOpacity * dim * (0.32 + uRim * 2.15 * f);
+        // Rim gets a touch of the sector hue pushed toward white so edges stay
+        // crisp under bloom, but NEVER fully white: that is where the colour key dies.
+        vec3 c = mix(vCol, vCol * 0.45 + vec3(0.55, 0.72, 0.95) * 0.55, f * 0.55);
+        gl_FragColor = vec4(c * (0.85 + f * 1.5), clamp(a, 0.0, 1.0));
+      }
+    `,
+  });
+}
+
+let surfMesh = null, surfBack = null, wireMesh = null;
+const surfGroup = new THREE.Group(); scene.add(surfGroup);
+const capMeshes = [];
+
+function buildSurface() {
+  const L = levels.length;
+  const pos = [], col = [], idx = [], nor = [];
+  const tmp = new THREE.Color();
+
+  for (let li = 0; li < L; li++) {
+    const lev = levels[li];
+    const collab = collabAt(lev.mi);
+    const mi1 = Math.max(0, Math.min(rows.length - 1, Math.round(lev.mi)));
+    const commits = rows[mi1].commits;
+    // banding: a soft ring pulse per month, stronger when the mix is collaborative
+    const band = 0.5 + 0.5 * Math.cos(lev.mi * Math.PI * 2);
+    for (let k = 0; k < RING_N; k++) {
+      const a = (k / RING_N) * (Math.PI * 2);
+      // organic surface noise — small, deterministic, never enough to change a reading
+      const n = noiseTable[(k * 7 + li * 13) % noiseTable.length];
+      const r = lev.radii[k] * (1 + n * 0.012);
+      pos.push(Math.cos(a) * r, lev.y, Math.sin(a) * r);
+
+      const base = hueAt(k, lev.radii, commits);
+      tmp.copy(base);
+      // cool + band the skin by mix; brighten slightly toward the top so the
+      // recent, rounder months read as "lit"
+      tmp.lerp(new THREE.Color(PAL.dusk), collab * 0.42);
+      const lift = 0.80 + 0.34 * (lev.y / (TOP_Y || 1)) + band * collab * 0.16;
+      tmp.multiplyScalar(lift);
+      if (lev.gap) tmp.setRGB(0.42, 0.16, 0.16);   // the missing month reads as a dark scar
+      col.push(tmp.r, tmp.g, tmp.b);
+      nor.push(Math.cos(a), 0, Math.sin(a));
+    }
+  }
+  for (let li = 0; li < L - 1; li++) {
+    // do not stitch across the gap ring: leave the solid genuinely open there
+    if (levels[li].gap || levels[li + 1].gap) {
+      if (!(levels[li].gap && levels[li + 1].gap)) {
+        // still close the surface onto the pinch so we see a neck, not a hole
+      }
+    }
+    for (let k = 0; k < RING_N; k++) {
+      const k2 = (k + 1) % RING_N;
+      const A = li * RING_N + k, B = li * RING_N + k2;
+      const C = (li + 1) * RING_N + k, D = (li + 1) * RING_N + k2;
+      idx.push(A, C, B, B, C, D);
+    }
+  }
+
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+
+  // TWO meshes over ONE geometry: far wall then near wall (see makeSkinMaterial).
+  surfBack = new THREE.Mesh(g, makeSkinMaterial(THREE.BackSide, true));
+  surfBack.renderOrder = 1;
+  surfMesh = new THREE.Mesh(g, makeSkinMaterial(THREE.FrontSide, false));
+  surfMesh.renderOrder = 2;
+  surfGroup.add(surfBack, surfMesh);
+
+  // caps so the solid reads closed at bottom and top. They are now barely-there
+  // glazing: an opaque cap would seal the lantern and hide the top rosettes,
+  // which are the rounder, more interesting end of the finding.
+  for (const [lev, dir] of [[levels[0], -1], [levels[L - 1], 1]]) {
+    const cp = [], ci = [];
+    cp.push(0, lev.y, 0);
+    for (let k = 0; k < RING_N; k++) {
+      const a = (k / RING_N) * (Math.PI * 2);
+      cp.push(Math.cos(a) * lev.radii[k], lev.y, Math.sin(a) * lev.radii[k]);
+    }
+    for (let k = 0; k < RING_N; k++) {
+      const k2 = (k + 1) % RING_N;
+      if (dir > 0) ci.push(0, k + 1, k2 + 1); else ci.push(0, k2 + 1, k + 1);
+    }
+    const cg = new THREE.BufferGeometry();
+    cg.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3));
+    cg.setIndex(ci); cg.computeVertexNormals();
+    // Very faint: an opaque or even semi-opaque cap sits flat across the top
+    // rosette, which is the ROUNDEST and most interesting cross-section in the
+    // whole object. The cap's only job now is to stop the lantern reading as an
+    // open pipe; it must not be a lid.
+    const cm = new THREE.MeshBasicMaterial({
+      color: dir > 0 ? 0x243448 : 0x1a222e,
+      transparent: true, opacity: 0.30, depthWrite: false,
+      side: THREE.DoubleSide, clippingPlanes: [],
+    });
+    const cap = new THREE.Mesh(cg, cm);
+    cap.renderOrder = 1;
+    surfGroup.add(cap); capMeshes.push(cap);
+  }
+
+  // ring wireframe — shows the 96-point rings the loft passes through
+  const wp = [];
+  rows.forEach((r, i) => {
+    const radii = monthRings[i];
+    for (let k = 0; k < RING_N; k++) {
+      const k2 = (k + 1) % RING_N;
+      const a1 = (k / RING_N) * Math.PI * 2, a2 = (k2 / RING_N) * Math.PI * 2;
+      const rr1 = r.present ? radii[k] : CORE_R, rr2 = r.present ? radii[k2] : CORE_R;
+      wp.push(Math.cos(a1) * rr1, yOf(i), Math.sin(a1) * rr1);
+      wp.push(Math.cos(a2) * rr2, yOf(i), Math.sin(a2) * rr2);
+    }
+  });
+  const wg = new THREE.BufferGeometry();
+  wg.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3));
+  wireMesh = new THREE.LineSegments(wg, new THREE.LineBasicMaterial({
+    color: PAL.star, transparent: true, opacity: 0.3,
+  }));
+  wireMesh.visible = LOOK.rings;   // ON by default since the revised look
+  surfGroup.add(wireMesh);
+}
+buildSurface();
+
+/* ==========================================================================
+   5b · INTERIOR ROSETTES — the stack of cross-sections, seen all at once
+   --------------------------------------------------------------------------
+   This is the point of making the skin transparent. Each of the 19 months gets
+   its true cross-section drawn INSIDE the solid:
+
+     - the rosette OUTLINE at that month's 96 resampled radii, hue-blended per
+       bearing exactly like the skin, so a lobe glows in its sector's colour;
+     - a SPOKE from the core out to each non-zero sector's measured radius;
+     - a LOBE DOT at the spoke tip, sized by nothing (it is a marker, not a
+       datum) but brightened by the month's share of its own total.
+
+   Everything here sits at TRUE data radii on TRUE month heights. No vertical
+   Catmull-Rom, no 8x substeps, no organic noise. Where the skin between two
+   rings is inference, the rosettes are measurement — which is why they get to
+   be the bright thing and the skin gets to be the dim one.
+
+   The gap month (2025-02) draws NO rosette, only a dim red core ring: there is
+   nothing to cross-section. It stays a hole, and the eye reads the vertical
+   run of rosettes stopping dead as the pinch.
+   ========================================================================== */
+const roseGroup = new THREE.Group(); scene.add(roseGroup);
+let dotScaleUniform = null;
+
+function buildRosettes() {
+  roseGroup.clear();
+
+  // --- one merged LineSegments for all 19 outlines (cheap, and one material
+  // --- to swap clipping planes on) ---
+  const op = [], oc = [];
+  const tmp = new THREE.Color();
+  rows.forEach((r, i) => {
+    const y = yOf(i);
+    const radii = monthRings[i];
+    for (let k = 0; k < RING_N; k++) {
+      const k2 = (k + 1) % RING_N;
+      const a1 = (k / RING_N) * Math.PI * 2, a2 = (k2 / RING_N) * Math.PI * 2;
+      const r1 = r.present ? radii[k] : CORE_R, r2 = r.present ? radii[k2] : CORE_R;
+      op.push(Math.cos(a1) * r1, y, Math.sin(a1) * r1);
+      op.push(Math.cos(a2) * r2, y, Math.sin(a2) * r2);
+      for (const kk of [k, k2]) {
+        if (!r.present) { oc.push(0.55, 0.16, 0.16); continue; }
+        tmp.copy(hueAt(kk, radii, r.commits));
+        // lift toward white ONLY on the strong lobes, so bloom has something to
+        // catch at the peaks without flooding the near-core stretches
+        const strength = (radii[kk] - CORE_R) / (MAX_R - CORE_R);
+        tmp.multiplyScalar(0.55 + strength * 1.25);
+        oc.push(tmp.r, tmp.g, tmp.b);
+      }
+    }
+  });
+  const og = new THREE.BufferGeometry();
+  og.setAttribute('position', new THREE.Float32BufferAttribute(op, 3));
+  og.setAttribute('color', new THREE.Float32BufferAttribute(oc, 3));
+  const outlines = new THREE.LineSegments(og, new THREE.LineBasicMaterial({
+    vertexColors: true, transparent: true, opacity: 0.92,
+    depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes: [],
+  }));
+  outlines.renderOrder = 3;
+  roseGroup.add(outlines);
+
+  // --- spokes to each measured sector value ---
+  const sp = [], sc = [];
+  rows.forEach((r, i) => {
+    if (!r.present) return;
+    const y = yOf(i);
+    SECTORS.forEach((s, si) => {
+      const c = r.commits[si]; if (!c) return;
+      const a = deg(s.az), rr = radiusOf(c);
+      const col = sectorColors[si];
+      sp.push(Math.cos(a) * CORE_R, y, Math.sin(a) * CORE_R);
+      sp.push(Math.cos(a) * rr, y, Math.sin(a) * rr);
+      // fade from dim at the core to full at the measured radius, so the eye
+      // travels outward along the spoke to where the number actually is
+      sc.push(col.r * 0.20, col.g * 0.20, col.b * 0.20);
+      sc.push(col.r * 1.25, col.g * 1.25, col.b * 1.25);
+    });
+  });
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+  sg.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
+  const spokes = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({
+    vertexColors: true, transparent: true, opacity: 0.8,
+    depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes: [],
+  }));
+  spokes.renderOrder = 3;
+  roseGroup.add(spokes);
+
+  // --- lobe dots at the spoke tips: the actual measured points ---
+  const dp = [], dc = [], ds = [];
+  rows.forEach((r, i) => {
+    if (!r.present) return;
+    const y = yOf(i);
+    SECTORS.forEach((s, si) => {
+      const c = r.commits[si]; if (!c) return;
+      const a = deg(s.az), rr = radiusOf(c);
+      dp.push(Math.cos(a) * rr, y, Math.sin(a) * rr);
+      const col = sectorColors[si];
+      const share = c / (r.total || 1);          // this sector's share of the month
+      const b = 0.75 + share * 1.05;
+      dc.push(col.r * b, col.g * b, col.b * b);
+      ds.push(4.2 + share * 8.0);
+    });
+  });
+  const dg = new THREE.BufferGeometry();
+  dg.setAttribute('position', new THREE.Float32BufferAttribute(dp, 3));
+  dg.setAttribute('color', new THREE.Float32BufferAttribute(dc, 3));
+  dg.setAttribute('psize', new THREE.Float32BufferAttribute(ds, 1));
+  const dots = new THREE.Points(dg, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    clipping: true, clippingPlanes: [],
+    uniforms: { uScale: { value: renderer.getPixelRatio() * innerHeight * 0.5 } },
+    vertexShader: `
+      #include <common>
+      #include <clipping_planes_pars_vertex>
+      attribute float psize;
+      uniform float uScale;
+      varying vec3 vCol;
+      void main() {
+        #include <begin_vertex>
+        #include <project_vertex>
+        #include <clipping_planes_vertex>
+        vCol = color;
+        // 0.09 rather than a "physically correct" 1.0: these are markers, not
+        // areas. At framing distance (~30 units) this lands a small lobe at
+        // ~3px and 2026-07's geo lobe at ~9px, which is enough for bloom to
+        // catch a highlight without the dot ever reading as a size encoding.
+        gl_PointSize = clamp(psize * (uScale / -mvPosition.z) * 0.09, 1.5, 22.0);
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      #include <common>
+      #include <clipping_planes_pars_fragment>
+      varying vec3 vCol;
+      void main() {
+        #include <clipping_planes_fragment>
+        float d = length(gl_PointCoord - vec2(0.5));
+        if (d > 0.5) discard;
+        // soft core + hard centre: the centre is what bloom picks up
+        float a = smoothstep(0.5, 0.06, d);
+        gl_FragColor = vec4(vCol * (0.7 + a * 0.9), a * 0.9);
+      }
+    `,
+    vertexColors: true,
+  }));
+  dots.renderOrder = 4;
+  dotScaleUniform = dots.material.uniforms.uScale;
+  roseGroup.add(dots);
+
+  roseGroup.visible = LOOK.rose;
+}
+buildRosettes();
+
+/* ---- the drawn core: the floor every zero rests on (toggleable, honest) ---- */
+let coreMesh;
+{
+  const g = new THREE.CylinderGeometry(CORE_R * 0.985, CORE_R * 0.985, TOP_Y, 40, 1, true);
+  // Now translucent too: an opaque core would be a solid wall right through the
+  // middle of the lantern, hiding the far half of every rosette. It stays warm
+  // and clearly VISIBLE (it is a drawn floor and must never look like absence),
+  // just no longer occluding.
+  const m = new THREE.MeshBasicMaterial({
+    color: 0x4a3a29, transparent: true, opacity: 0.42,
+    side: THREE.DoubleSide, depthWrite: false, clippingPlanes: [],
+  });
+  coreMesh = new THREE.Mesh(g, m);
+  coreMesh.renderOrder = 0;
+  coreMesh.position.y = TOP_Y / 2;
+  scene.add(coreMesh);
+}
+
+/* ==========================================================================
+   6 · labels — months up the axis, sectors around it
+   ========================================================================== */
+function makeLabel(text, opts = {}) {
+  const { size = 42, col = '#cfd8e3', bold = false, pad = 8 } = opts;
+  const cv = document.createElement('canvas');
+  const ctx = cv.getContext('2d');
+  const font = (bold ? '600 ' : '') + size + 'px "Segoe UI", system-ui, sans-serif';
+  ctx.font = font;
+  const w = Math.ceil(ctx.measureText(text).width) + pad * 2;
+  cv.width = w; cv.height = size + pad * 2;
+  const c2 = cv.getContext('2d');
+  c2.font = font; c2.fillStyle = col; c2.textBaseline = 'middle';
+  c2.shadowColor = 'rgba(0,0,0,.85)'; c2.shadowBlur = 8;
+  c2.fillText(text, pad, cv.height / 2);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.anisotropy = 4;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: tex, transparent: true, depthTest: false, depthWrite: false,
+  }));
+  sp.scale.set(cv.width / 100, cv.height / 100, 1);
+  sp.renderOrder = 5;
+  return sp;
+}
+
+const monthLabels = [];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monLabel = (key) => {
+  const [y, m] = key.split('-');
+  return MON[Number(m) - 1] + " '" + y.slice(2);
+};
+rows.forEach((r, i) => {
+  // label every other month to avoid a cluttered ladder, but ALWAYS label the gap
+  if (i % 2 !== 0 && r.present) return;
+  /* MONTH + YEAR ONLY, uniformly — no "· no data" suffix on the gap month.
+     Walter: "In the Date labels, all show just the month and year, remove 'no
+     data' add-on. No data is visualized already as a blank stem ring." Right:
+     2025-02 is drawn as a ring pinched to the core with no rosette, no spokes and
+     no lobe dots, so the axis text was restating what the geometry already says.
+     The label keeps its RED colour, which flags the month without spending words
+     on it; the explicit "— no data in log —" statement still lives in the numbers
+     panel, where a table row genuinely needs to say why it is empty. */
+  const sp = makeLabel(monLabel(r.key), {
+    size: 34, col: r.present ? '#9fb2c8' : '#ff9d9d',
+  });
+  sp.position.set(MAX_R + 1.5, yOf(i), 0);
+  sp.userData.axis = true;
+  sp.userData.text = monLabel(r.key);   // for headless label verification
+  scene.add(sp); monthLabels.push(sp);
+});
+
+SECTORS.forEach((s) => {
+  const empty = rows.every((r) => r.commits[SI.get(s.id)] === 0);
+  const sp = makeLabel(s.label + (empty ? '  (no events ever)' : ''), {
+    size: 34, col: empty ? '#5c6672' : '#' + s.hue.toString(16).padStart(6, '0'), bold: !empty,
+  });
+  const a = deg(s.az), rr = MAX_R + 1.3;
+  sp.position.set(Math.cos(a) * rr, 0.12, Math.sin(a) * rr);
+  scene.add(sp);
+  // a faint spoke on the ground marking the true bearing
+  const gm = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(Math.cos(a) * CORE_R, 0.01, Math.sin(a) * CORE_R),
+    new THREE.Vector3(Math.cos(a) * (MAX_R + 0.9), 0.01, Math.sin(a) * (MAX_R + 0.9)),
+  ]);
+  // dimmed relative to the pre-bloom build: these are annotation, not data, and
+  // at 0.34 they bloomed into ten bright rays competing with the object itself
+  scene.add(new THREE.Line(gm, new THREE.LineBasicMaterial({
+    color: empty ? PAL.dead : s.hue, transparent: true, opacity: empty ? 0.12 : 0.22,
+  })));
+});
+
+/* ==========================================================================
+   7 · cut view — slice the solid to read one month's rosette
+   ========================================================================== */
+// Clip AWAY everything above the plane, keeping the solid from the base up to the
+// chosen month. Cutting at an early month should reveal history-so-far with the cut
+// face on top, not blank the screen.
+const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+renderer.localClippingEnabled = true;
+
+const cutGroup = new THREE.Group(); scene.add(cutGroup);
+let cutIndex = (() => {
+  const v = parseInt(PARAMS.get('cut'), 10);
+  return Number.isFinite(v) && v >= 0 && v < rows.length ? v : rows.length - 1;
+})();
+let cutOn = PARAMS.has('cut');
+
+function buildCut(i) {
+  cutGroup.clear();
+  const r = rows[i], y = yOf(i);
+  const radii = monthRings[i];
+
+  // the rosette outline at this month
+  const pts = [];
+  for (let k = 0; k <= RING_N; k++) {
+    const kk = k % RING_N, a = (kk / RING_N) * Math.PI * 2;
+    const rr = r.present ? radii[kk] : CORE_R;
+    pts.push(new THREE.Vector3(Math.cos(a) * rr, y + 0.012, Math.sin(a) * rr));
+  }
+  const og = new THREE.BufferGeometry().setFromPoints(pts);
+  cutGroup.add(new THREE.Line(og, new THREE.LineBasicMaterial({
+    color: r.present ? 0xffffff : 0xff9d9d, transparent: true, opacity: 0.95,
+  })));
+
+  // filled rosette disc so the cross-section reads as a solid face
+  const fp = [0, y + 0.008, 0], fi = [];
+  for (let k = 0; k < RING_N; k++) {
+    const a = (k / RING_N) * Math.PI * 2;
+    const rr = r.present ? radii[k] : CORE_R;
+    fp.push(Math.cos(a) * rr, y + 0.008, Math.sin(a) * rr);
+  }
+  for (let k = 0; k < RING_N; k++) fi.push(0, k + 1, ((k + 1) % RING_N) + 1);
+  const fg = new THREE.BufferGeometry();
+  fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3));
+  fg.setIndex(fi); fg.computeVertexNormals();
+  cutGroup.add(new THREE.Mesh(fg, new THREE.MeshBasicMaterial({
+    color: 0x9fd4ff, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false,
+  })));
+
+  // per-sector stems + counts, so the cut is READABLE as numbers not just shape
+  SECTORS.forEach((s, si) => {
+    const c = r.commits[si]; if (!c) return;
+    const a = deg(s.az), rr = radiusOf(c);
+    const lg = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, y + 0.02, 0),
+      new THREE.Vector3(Math.cos(a) * rr, y + 0.02, Math.sin(a) * rr),
+    ]);
+    cutGroup.add(new THREE.Line(lg, new THREE.LineBasicMaterial({ color: s.hue, transparent: true, opacity: 0.9 })));
+    const sp = makeLabel(String(c), { size: 30, col: '#' + s.hue.toString(16).padStart(6, '0'), bold: true });
+    sp.position.set(Math.cos(a) * (rr + 0.34), y + 0.16, Math.sin(a) * (rr + 0.34));
+    cutGroup.add(sp);
+  });
+
+  // asymmetry arrow: the resultant vector, drawn on the cut plane itself.
+  // This is the headline finding made visible in situ.
+  if (r.total) {
+    let x = 0, z = 0;
+    SECTORS.forEach((s, si) => { const v = r.commits[si]; x += v * Math.cos(deg(s.az)); z += v * Math.sin(deg(s.az)); });
+    const mag = Math.hypot(x, z) / r.total;
+    if (mag > 0.001) {
+      const dir = new THREE.Vector3(x, 0, z).normalize();
+      const len = 0.5 + mag * (MAX_R * 0.82);
+      cutGroup.add(new THREE.ArrowHelper(dir, new THREE.Vector3(0, y + 0.05, 0), len, 0xffffff, 0.3, 0.18));
+      const sp = makeLabel('asym ' + mag.toFixed(2), { size: 30, col: '#eef4fb', bold: true });
+      sp.position.copy(dir).multiplyScalar(len + 0.6).setY(y + 0.42);
+      cutGroup.add(sp);
+    }
+  }
+  cutGroup.visible = cutOn;
+}
+
+/* Camera framing for the cut, expressed as a GOAL rather than applied directly,
+   so the Play sweep can ease toward it instead of snapping (see applyCut). */
+const camGoal = { y: 0, dist: 20 };
+function applyCamGoal(k) {
+  controls.target.y += (camGoal.y - controls.target.y) * k;
+  controls.target.x = 0; controls.target.z = 0;
+  const dir = camera.position.clone().sub(controls.target);
+  const d = dir.length() || 1;
+  dir.multiplyScalar(1 / d);
+  const nd = d + (camGoal.dist - d) * k;
+  camera.position.copy(controls.target).add(dir.multiplyScalar(nd));
+  controls.update();
+}
+
+function applyCut() {
+  clipPlane.constant = yOf(cutIndex) + 0.001;
+  const planes = cutOn ? [clipPlane] : [];
+  // ShaderMaterials need needsUpdate when the plane COUNT changes (the count is
+  // baked into the compiled program via NUM_CLIPPING_PLANES), so set it always.
+  const clipIt = (o) => {
+    if (!o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) {
+      if (m.clippingPlanes && m.clippingPlanes.length === planes.length) { m.clippingPlanes = planes; continue; }
+      m.clippingPlanes = planes; m.needsUpdate = true;
+    }
+  };
+  surfGroup.traverse(clipIt);
+  roseGroup.traverse(clipIt);          // rosettes must be sliced with the solid
+  if (coreMesh) clipIt(coreMesh);
+  cutGroup.visible = cutOn;
+  buildCut(cutIndex);
+  // Keep the visible stump centred: when the cut is low, framing the whole 20-unit
+  // column would leave the remaining slice as a speck at the bottom of the screen.
+  if (cutOn) {
+    const visTop = yOf(cutIndex);
+    camGoal.y = visTop * 0.55;
+    camGoal.dist = Math.max(9, visTop * 1.5 + MAX_R * 2.4);
+    // While PLAYING, do not teleport: a hard reframe every month step reads as a
+    // jump-cut roughly twice a second and wrecks the continuity that is the whole
+    // reason to animate. The loop eases toward camGoal instead. A single manual
+    // drag of the slider still snaps, because there is nothing to be continuous
+    // with and lag would just feel unresponsive.
+    if (!playing) applyCamGoal(1);
+  }
+  syncCutUI();
+}
+
+function syncCutUI() {
+  const r = rows[cutIndex];
+  document.getElementById('cutMonth').textContent = monLabel(r.key);
+  const live = r.commits.filter((c) => c > 0).length;
+  const parts = Object.entries(r.kinds).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v);
+  document.getElementById('cutInfo').innerHTML = r.present
+    ? `<b>${r.total}</b> commits across <b>${live}</b> sector${live === 1 ? '' : 's'} &middot; ` +
+      `asymmetry <b>${r.asym.toFixed(2)}</b>${r.total < 10 ? ' <span class="gap">(tiny month — noisy)</span>' : ''}` +
+      `<br><span style="color:#7f93aa">mix: ${parts.join(' &middot; ') || 'none'}</span>`
+    : `<span class="gap">2025-02 is missing from the log entirely — no events of any kind. ` +
+      `The solid necks to the core here; nothing is interpolated across it.</span>`;
+  document.querySelectorAll('#tbl tr').forEach((tr) => {
+    tr.classList.toggle('on', Number(tr.dataset.i) === cutIndex);
+  });
+  document.getElementById('cutRange').value = String(cutIndex);
+  drawSpark();
+}
+
+/* ==========================================================================
+   8 · side panel numbers + asymmetry sparkline
+   ========================================================================== */
+{
+  const tbl = document.getElementById('tbl');
+  const live = SECTORS.filter((s) => rows.some((r) => r.commits[SI.get(s.id)] > 0));
+  let html = '<tr><th class="l">month</th>' +
+    live.map((s) => `<th title="${s.id}">${s.label.slice(0, 4)}</th>`).join('') +
+    '<th>&Sigma;</th><th>asym</th></tr>';
+  rows.forEach((r, i) => {
+    if (!r.present) {
+      html += `<tr class="gap" data-i="${i}"><td class="l">${monLabel(r.key)}</td>` +
+        `<td colspan="${live.length + 2}">— no data in log —</td></tr>`;
+      return;
+    }
+    html += `<tr data-i="${i}"><td class="l">${monLabel(r.key)}</td>` +
+      live.map((s) => {
+        const c = r.commits[SI.get(s.id)];
+        return `<td class="${c ? '' : 'z'}">${c || '·'}</td>`;
+      }).join('') +
+      `<td><b>${r.total}</b></td><td>${r.asym.toFixed(2)}</td></tr>`;
+  });
+  tbl.innerHTML = html;
+  tbl.querySelectorAll('tr[data-i]').forEach((tr) => {
+    tr.addEventListener('click', () => { cutIndex = Number(tr.dataset.i); cutOn = true; setPressed('bCut', true); applyCut(); });
+    tr.style.cursor = 'pointer';
+  });
+}
+
+const sparkCv = document.getElementById('asymCv');
+function drawSpark() {
+  const ctx = sparkCv.getContext('2d');
+  const W = sparkCv.width, H = sparkCv.height;
+  ctx.clearRect(0, 0, W, H);
+  const padL = 26, padR = 8, padT = 10, padB = 18;
+  const x = (i) => padL + (i / (rows.length - 1)) * (W - padL - padR);
+  const y = (v) => padT + (1 - v) * (H - padT - padB);
+
+  ctx.strokeStyle = 'rgba(120,160,230,.22)'; ctx.lineWidth = 1;
+  [0, 0.5, 1].forEach((v) => {
+    ctx.beginPath(); ctx.moveTo(padL, y(v)); ctx.lineTo(W - padR, y(v)); ctx.stroke();
+    ctx.fillStyle = '#5f7186'; ctx.font = '13px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(v.toFixed(1), 2, y(v) + 4);
+  });
+
+  // trend line over months with >=10 commits — the ones that mean something
+  const solid = rows.map((r, i) => ({ i, r })).filter((o) => o.r.present && o.r.total >= 10);
+  if (solid.length > 1) {
+    let sx = 0, sy = 0, sxy = 0, sxx = 0;
+    solid.forEach((o) => { sx += o.i; sy += o.r.asym; sxy += o.i * o.r.asym; sxx += o.i * o.i; });
+    const n = solid.length, b = (n * sxy - sx * sy) / (n * sxx - sx * sx || 1), a = (sy - b * sx) / n;
+    ctx.strokeStyle = 'rgba(255,207,110,.5)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x(solid[0].i), y(Math.max(0, Math.min(1, a + b * solid[0].i))));
+    ctx.lineTo(x(solid[n - 1].i), y(Math.max(0, Math.min(1, a + b * solid[n - 1].i))));
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // the series itself, broken at the gap
+  ctx.strokeStyle = 'rgba(79,216,196,.85)'; ctx.lineWidth = 2;
+  ctx.beginPath(); let pen = false;
+  rows.forEach((r, i) => {
+    if (!r.present) { pen = false; return; }
+    if (!pen) { ctx.moveTo(x(i), y(r.asym)); pen = true; } else ctx.lineTo(x(i), y(r.asym));
+  });
+  ctx.stroke();
+
+  rows.forEach((r, i) => {
+    if (!r.present) {
+      ctx.strokeStyle = 'rgba(255,157,157,.85)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x(i), padT); ctx.lineTo(x(i), H - padB); ctx.stroke();
+      return;
+    }
+    const solidDot = r.total >= 10;
+    ctx.beginPath(); ctx.arc(x(i), y(r.asym), i === cutIndex ? 4.2 : 2.8, 0, Math.PI * 2);
+    if (solidDot) { ctx.fillStyle = i === cutIndex ? '#ffffff' : '#4fd8c4'; ctx.fill(); }
+    else { ctx.strokeStyle = i === cutIndex ? '#ffffff' : 'rgba(79,216,196,.75)'; ctx.lineWidth = 1.5; ctx.stroke(); }
+  });
+
+  ctx.fillStyle = '#5f7186'; ctx.font = '12px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText(monLabel(rows[0].key), padL - 4, H - 5);
+  const lbl = monLabel(rows[rows.length - 1].key);
+  ctx.fillText(lbl, W - padR - ctx.measureText(lbl).width, H - 5);
+}
+
+/* ==========================================================================
+   9 · UI wiring
+   ========================================================================== */
+function setPressed(id, on) { document.getElementById(id).setAttribute('aria-pressed', String(on)); }
+
+document.getElementById('bCut').addEventListener('click', () => {
+  cutOn = !cutOn; setPressed('bCut', cutOn); applyCut();
+});
+document.getElementById('bCore').addEventListener('click', () => {
+  coreMesh.visible = !coreMesh.visible; setPressed('bCore', coreMesh.visible);
+});
+document.getElementById('bSpin').addEventListener('click', () => {
+  controls.autoRotate = !controls.autoRotate; setPressed('bSpin', controls.autoRotate);
+});
+document.getElementById('bWire').addEventListener('click', () => {
+  LOOK.rings = !LOOK.rings;
+  wireMesh.visible = LOOK.rings; setPressed('bWire', LOOK.rings);
+  pushLookURL();
+});
+document.getElementById('cutRange').addEventListener('input', (e) => {
+  stopPlay();                       // manual drag always wins over playback
+  cutIndex = Number(e.target.value);
+  if (!cutOn) { cutOn = true; setPressed('bCut', true); }
+  applyCut();
+});
+document.getElementById('cutRange').max = String(rows.length - 1);
+
+/* ==========================================================================
+   9b · PLAY — sweep the cut plane through time
+   --------------------------------------------------------------------------
+   The cut readout is where the asymmetry story actually reads (one rosette at a
+   time, with the resultant arrow drawn on the plane), but you had to drag for it.
+   Play walks the plane Dec '24 -> Jul '26 so the shape change tells itself.
+
+   STOPS AT THE END, does not loop. The finding is DIRECTIONAL — spiky/lopsided
+   base becoming rounder/more distributed top — and a loop snapping back to
+   December destroys exactly that reading, turning a trend into a flicker. It also
+   leaves you parked on 2026-07, the richest cross-section, which is where you
+   want to be when it finishes. Press Play again to replay from the start.
+
+   Driven off the EXISTING setAnimationLoop tick (section 10), not a second timer:
+   one clock, and it cannot drift from the render.
+
+   Motion is CONTINUOUS in month-space but the cut plane can only sit on real
+   month rings, so we advance a float and rebuild only when the rounded index
+   changes. Rebuilding buildCut() 60x a second would be pointless churn — 20
+   rebuilds over the whole sweep is the honest resolution of the data anyway.
+   ========================================================================== */
+let playing = false;
+let playPos = 0;              // fractional month index while playing
+let playSecs = 12;            // whole-sweep duration in seconds
+
+function setPlayLabel() {
+  const b = document.getElementById('bPlay');
+  b.innerHTML = playing ? '&#10074;&#10074; Pause' : '&#9654; Play';
+  b.setAttribute('aria-pressed', String(playing));
+}
+function stopPlay() {
+  if (!playing) return;
+  playing = false; setPlayLabel();
+}
+function startPlay() {
+  // restart from the beginning if we are parked at (or past) the end
+  playPos = (cutIndex >= rows.length - 1) ? 0 : cutIndex;
+  cutIndex = Math.round(playPos);
+  if (!cutOn) { cutOn = true; setPressed('bCut', true); }   // Play implies the cut view
+  playing = true; setPlayLabel();
+  applyCut();
+}
+document.getElementById('bPlay').addEventListener('click', () => {
+  if (playing) stopPlay(); else startPlay();
+});
+document.getElementById('cutSpeed').addEventListener('change', (e) => {
+  playSecs = Number(e.target.value) || 12;
+});
+// Turning the cut view off by hand also ends playback — otherwise the plane
+// keeps marching invisibly and Play looks broken when you turn it back on.
+document.getElementById('bCut').addEventListener('click', () => { if (!cutOn) stopPlay(); });
+
+// called once per rendered frame from the animation loop
+function tickPlay(dt) {
+  if (!playing) return;
+  const span = rows.length - 1;
+  playPos += (span / playSecs) * dt;
+  if (playPos >= span) {
+    playPos = span;
+    playing = false; setPlayLabel();          // stop at the end, see comment above
+  }
+  const want = Math.round(playPos);
+  if (want !== cutIndex) { cutIndex = want; applyCut(); }
+  else document.getElementById('cutRange').value = String(cutIndex);
+  // ease the framing toward the goal applyCut() set (frame-rate independent)
+  applyCamGoal(1 - Math.pow(0.06, dt));
+}
+
+document.getElementById('bFrame').addEventListener('click', frameAll);
+
+/* ---- look controls -------------------------------------------------------
+   Every one of these writes back to the URL (replaceState, so the back button
+   is not spammed) so a good-looking state is a link you can paste.
+   ------------------------------------------------------------------------- */
+function pushLookURL() {
+  const p = new URLSearchParams(location.search);
+  p.set('opacity', LOOK.opacity.toFixed(3));
+  p.set('bloom', LOOK.bloom.toFixed(2));
+  p.set('thresh', LOOK.thresh.toFixed(2));
+  if (LOOK.skin)  p.delete('skin');  else p.set('skin', '0');
+  if (LOOK.rose)  p.delete('rose');  else p.set('rose', '0');
+  if (LOOK.rings) p.delete('rings'); else p.set('rings', '0');
+  history.replaceState(null, '', location.pathname + '?' + p.toString());
+}
+
+const fmt = (v) => (v >= 1 ? v.toFixed(2) : v.toFixed(2).replace(/^0/, ''));
+
+function applyLook(push = true) {
+  skinUniforms.uOpacity.value = LOOK.opacity;
+  surfGroup.visible = LOOK.skin;
+  roseGroup.visible = LOOK.rose;
+  bloomPass.strength = LOOK.bloom;
+  bloomPass.threshold = LOOK.thresh;
+  // The core belongs to the skin conceptually — with the skin off you are looking
+  // at pure measurement, and the drawn floor is scaffolding. But the Core button
+  // still wins if the user turned it off explicitly.
+  document.getElementById('vOpacity').textContent = fmt(LOOK.opacity);
+  document.getElementById('vBloom').textContent = fmt(LOOK.bloom);
+  document.getElementById('vThresh').textContent = fmt(LOOK.thresh);
+  document.getElementById('sOpacity').value = String(LOOK.opacity);
+  document.getElementById('sBloom').value = String(LOOK.bloom);
+  document.getElementById('sThresh').value = String(LOOK.thresh);
+  setPressed('bSkin', LOOK.skin);
+  setPressed('bRose', LOOK.rose);
+  setPressed('bWire', LOOK.rings);
+  if (wireMesh) wireMesh.visible = LOOK.rings;
+  if (push) pushLookURL();
+}
+
+document.getElementById('sOpacity').addEventListener('input', (e) => {
+  LOOK.opacity = parseFloat(e.target.value); applyLook();
+});
+document.getElementById('sBloom').addEventListener('input', (e) => {
+  LOOK.bloom = parseFloat(e.target.value); applyLook();
+});
+document.getElementById('sThresh').addEventListener('input', (e) => {
+  LOOK.thresh = parseFloat(e.target.value); applyLook();
+});
+document.getElementById('bSkin').addEventListener('click', () => {
+  LOOK.skin = !LOOK.skin; applyLook();
+});
+document.getElementById('bRose').addEventListener('click', () => {
+  LOOK.rose = !LOOK.rose; applyLook();
+});
+document.getElementById('bShare').addEventListener('click', async (e) => {
+  pushLookURL();
+  const btn = e.currentTarget, was = btn.textContent;
+  try { await navigator.clipboard.writeText(location.href); btn.textContent = 'copied'; }
+  catch { btn.textContent = 'see URL bar'; }
+  setTimeout(() => { btn.textContent = was; }, 1400);
+});
+
+applyLook(false);   // no history write on load: respect the link exactly as given
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+  bloomPass.setSize(innerWidth, innerHeight);
+  if (dotScaleUniform) dotScaleUniform.value = renderer.getPixelRatio() * innerHeight * 0.5;
+});
+
+setPressed('bCut', cutOn);
+applyCut();
+
+/* ==========================================================================
+   10 · loop
+   ========================================================================== */
+let lastT = performance.now();
+renderer.setAnimationLoop(() => {
+  const now = performance.now();
+  // Clamp dt: a backgrounded tab returns a multi-second delta and would teleport
+  // the cut plane to the end the moment you look at it again. 0.25s (= 4fps) is
+  // the ceiling rather than something tighter because the clamp silently SLOWS
+  // playback on any machine whose frames are longer than it — measured on a
+  // SwiftShader software renderer at ~2fps, a 0.1 clamp stretched the 12s sweep
+  // to roughly a minute. Anything above 4fps now plays at true wall-clock speed.
+  const dt = Math.min(0.25, (now - lastT) / 1000);
+  lastT = now;
+  tickPlay(dt);
+  controls.update();
+  // keep month labels off the far side of the solid so the ladder stays readable
+  const camAz = Math.atan2(camera.position.z, camera.position.x);
+  monthLabels.forEach((sp) => {
+    sp.position.x = Math.cos(camAz) * (MAX_R + 1.5);
+    sp.position.z = Math.sin(camAz) * (MAX_R + 1.5);
+  });
+  composer.render();
+});
+
+// expose a tiny probe so headless verification can assert the numbers
+window.__probe = () => ({
+  months: rows.map((r) => r.key),
+  present: rows.map((r) => r.present),
+  commits: rows.map((r) => r.commits),
+  totals: rows.map((r) => r.total),
+  asym: rows.map((r) => Number(r.asym.toFixed(2))),
+  sectors: SECTORS.map((s) => s.id),
+  maxCell: MAX_CELL,
+  levels: levels.length,
+  look: {
+    opacity: LOOK.opacity, bloom: bloomPass.strength, thresh: bloomPass.threshold,
+    skin: surfGroup.visible, rose: roseGroup.visible,
+    rings: wireMesh ? wireMesh.visible : null,
+    ringsPressed: document.getElementById('bWire').getAttribute('aria-pressed'),
+    skinAlphaUniform: skinUniforms.uOpacity.value,
+  },
+  cut: { on: cutOn, index: cutIndex, month: rows[cutIndex].key,
+         info: document.getElementById('cutInfo').textContent,
+         monthLabel: document.getElementById('cutMonth').textContent },
+  play: { playing, pos: Number(playPos.toFixed(3)), secs: playSecs,
+          label: document.getElementById('bPlay').textContent.trim() },
+});
+// headless helpers for verification
+window.__play = () => document.getElementById('bPlay').click();
+window.__setSpeed = (s) => { const el = document.getElementById('cutSpeed'); el.value = String(s); el.dispatchEvent(new Event('change')); };
+
+/* Bearing + spline audit. Reports the respaced azimuths, the intervals between
+   them, and the worst FICTIONAL RADIUS in the object: for every month and every
+   96-point sample, how far the Catmull-Rom bows past the larger of the two
+   control points bracketing that sample. That number is interpolation, never
+   measurement, and it is the honest cost of a smooth ring. */
+window.__sectorInfo = () => {
+  const az = SECTORS.map((s) => s.az);
+  const intervals = az.map((a, i) => {
+    const b = az[(i + 1) % az.length];
+    return Math.round(((b - a) + 360) % 360);
+  });
+  let worst = { over: 0 };
+  rows.forEach((r, mi) => {
+    if (!r.present) return;
+    const radii = monthRings[mi];
+    const cp = r.commits.map(radiusOf);
+    for (let k = 0; k < RING_N; k++) {
+      const a = (k / RING_N) * 360;
+      let i = 0; while (i < az.length && az[i] <= a) i++;
+      const i1 = (i - 1 + az.length) % az.length, i2 = i % az.length;
+      const hi = Math.max(cp[i1], cp[i2]);
+      const over = (radii[k] - hi) / (hi || 1);
+      if (over > worst.over) worst = {
+        over: +(over * 100).toFixed(2), month: r.key, az: Math.round(a),
+        r: +radii[k].toFixed(3), betweenSectors: [SECTORS[i1].label, SECTORS[i2].label],
+        endpoints: [+cp[i1].toFixed(2), +cp[i2].toFixed(2)],
+      };
+    }
+  });
+  return {
+    sectors: SECTORS.map((s) => s.label + '@' + s.az),
+    intervals, minInterval: Math.min(...intervals), maxInterval: Math.max(...intervals),
+    worstOvershootPct: worst,
+  };
+};
+
+// The exact strings drawn on the vertical axis, so "no suffix" is verified
+// against the rendered sprites rather than against the source.
+window.__labelTexts = () => monthLabels.map((sp) => sp.userData.text);
+
+// Camera pokes for the top-down compass shot.
+let __savedView = null;
+window.__topDown = () => window.__topDownTight(34);
+window.__topDownTight = (dist = 34, atY = TOP_Y * 0.5) => {
+  __savedView = { p: camera.position.clone(), t: controls.target.clone(), spin: controls.autoRotate };
+  controls.autoRotate = false;
+  controls.target.set(0, atY, 0);
+  camera.position.set(0.001, atY + dist, 0.001);
+  controls.update();
+};
+window.__restoreView = () => {
+  if (!__savedView) return;
+  camera.position.copy(__savedView.p);
+  controls.target.copy(__savedView.t);
+  controls.autoRotate = __savedView.spin;
+  controls.update();
+};
+</script>
+</body>
+</html>

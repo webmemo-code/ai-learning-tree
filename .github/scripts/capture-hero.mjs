@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// capture-hero.mjs — shoot the acacia viewer headlessly and write the hero PNG.
+// capture-hero.mjs — shoot the time-axis viewer headlessly and write the hero PNG.
 //
 //   node .github/scripts/capture-hero.mjs <out.png>
 //
@@ -62,7 +62,7 @@ if (process.env.PW_CDN_LOCAL) {
 
 let errors = 0;
 page.on('pageerror', (e) => { errors++; console.error('pageerror:', String(e).slice(0, 300)); });
-await page.goto('http://127.0.0.1:8123/prototypes/acacia-sketch/index.html?hud=0&dpr=1', { waitUntil: 'networkidle' });
+await page.goto('http://127.0.0.1:8123/prototypes/time-axis/index.html', { waitUntil: 'networkidle' });
 await page.waitForTimeout(15000); // tree.json fetch + shader warmup + intro easing fully settled
 if (errors) { console.error(`capture aborted: ${errors} page error(s)`); process.exit(1); }
 await page.screenshot({ path: out });
